@@ -1,5 +1,10 @@
 # CadastroDeNinjas 🥷
 
+[![Java 21](https://img.shields.io/badge/Java-21-blue?logo=openjdk)](https://www.java.com/)
+[![Spring Boot 4.1.1](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![GitHub Actions](https://github.com/1-lucas-sena/CadastroNinjas/actions/workflows/tests.yml/badge.svg)](https://github.com/1-lucas-sena/CadastroNinjas/actions/workflows/tests.yml)
+![Coverage ≥90%](https://img.shields.io/badge/Coverage-%E2%89%A590%25-brightgreen)
+
 API REST desenvolvida com **Java 21** e **Spring Boot 4.1.1** para gerenciamento de ninjas, missões e suas regras de associação.
 
 ## Tecnologias
@@ -52,10 +57,22 @@ A hierarquia dos ranks é: `D < C < B < A < S`.
 ### Status das missões
 
 - Toda missão é criada com status `DISPONIVEL`.
-- Uma missão passa automaticamente para `EM_ANDAMENTO` quando possui pelo menos um ninja qualificado.
+- Após a reavaliação, uma missão `DISPONIVEL` ou `EM_ANDAMENTO` fica `EM_ANDAMENTO` se possuir pelo menos um ninja qualificado.
 - Uma missão `EM_ANDAMENTO` retorna para `DISPONIVEL` quando deixa de possuir ninjas qualificados.
 - O status é reavaliado após atribuições, remoções, transferências e exclusões de ninjas, além de alterações nos ranks de ninjas ou missões.
 - Apenas missões com status `DISPONIVEL` ou `EM_ANDAMENTO` podem receber ninjas.
+
+```mermaid
+flowchart LR
+    DISPONIVEL -->|Reavaliação: existe ninja qualificado| EM_ANDAMENTO
+    EM_ANDAMENTO -->|Reavaliação: nenhum ninja qualificado| DISPONIVEL
+    DISPONIVEL -->|Inativar| INATIVA
+    EM_ANDAMENTO -->|Inativar| INATIVA
+    INATIVA -->|Ativar| DISPONIVEL
+    EM_ANDAMENTO -->|Concluir| CONCLUIDA
+```
+
+O diagrama mostra as principais transições e não é exaustivo. A reavaliação não altera missões `INATIVA` ou `CONCLUIDA`.
 
 ### Associação e transferência
 
@@ -536,7 +553,7 @@ O desenvolvimento de novas funcionalidades e correções deve seguir o fluxo:
 ## Estrutura do projeto
 
 ```text
-CadastroDeNinjas/
+CadastroNinjas/
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
