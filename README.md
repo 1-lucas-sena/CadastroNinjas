@@ -1,4 +1,4 @@
-# CadastroDeNinjas 🥷
+# CadastroDeNinjas
 
 [![Java 21](https://img.shields.io/badge/Java-21-blue?logo=openjdk)](https://www.java.com/)
 [![Spring Boot 4.1.1](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
@@ -63,13 +63,22 @@ A hierarquia dos ranks é: `D < C < B < A < S`.
 - Apenas missões com status `DISPONIVEL` ou `EM_ANDAMENTO` podem receber ninjas.
 
 ```mermaid
-flowchart LR
-    DISPONIVEL -->|Reavaliação: existe ninja qualificado| EM_ANDAMENTO
-    EM_ANDAMENTO -->|Reavaliação: nenhum ninja qualificado| DISPONIVEL
-    DISPONIVEL -->|Inativar| INATIVA
-    EM_ANDAMENTO -->|Inativar| INATIVA
-    INATIVA -->|Ativar| DISPONIVEL
-    EM_ANDAMENTO -->|Concluir| CONCLUIDA
+
+stateDiagram-v2
+    direction LR
+
+    [*] --> DISPONIVEL : Criação
+
+    DISPONIVEL --> EM_ANDAMENTO : Ninja qualificado
+    EM_ANDAMENTO --> DISPONIVEL : Sem ninja qualificado
+
+    DISPONIVEL --> INATIVA : Inativar
+    EM_ANDAMENTO --> INATIVA : Inativar
+
+    INATIVA --> DISPONIVEL : Ativar
+
+    EM_ANDAMENTO --> CONCLUIDA : Concluir
+    CONCLUIDA --> [*]
 ```
 
 O diagrama mostra as principais transições e não é exaustivo. A reavaliação não altera missões `INATIVA` ou `CONCLUIDA`.
@@ -93,6 +102,10 @@ O diagrama mostra as principais transições e não é exaustivo. A reavaliaçã
 - O e-mail dos ninjas é normalizado antes de ser salvo, removendo espaços nas extremidades e convertendo letras para minúsculas.
 - Não é permitido cadastrar ou atualizar um ninja utilizando um e-mail já associado a outro ninja.
 - Conflitos de e-mail retornam `409 Conflict`.
+- O banco possui a restrição de unicidade `uk_ninja_email`, que impede a persistência de e-mails duplicados mesmo quando duas requisições passam pela verificação prévia da aplicação.
+- Quando o `GlobalExceptionHandler` identifica uma violação da restrição `uk_ninja_email`, retorna a mensagem `"Email já cadastrado"`. Violações de integridade não identificadas por essa restrição mantêm uma mensagem genérica, sem divulgar detalhes internos.
+
+O tratamento da exceção foi testado de forma isolada. A concorrência real entre cadastros simultâneos será testada com PostgreSQL e Testcontainers em uma etapa posterior.
 
 
 ## Executando o projeto
@@ -128,6 +141,10 @@ A aplicação utiliza o **H2 Database** como banco de dados.
 - **Execução local:** H2 em arquivo, com persistência dos dados em `./data/CadastroDeNinjasDb`.
 - **Testes automatizados:** H2 em memória, utilizando o perfil `test`, sem alterar os dados da execução local.
 - **Migrações:** gerenciadas pelo Flyway, responsável pelo versionamento da estrutura do banco de dados.
+
+As migrations iniciais foram consolidadas em `V1__cria_tabelas_iniciais.sql`, que cria as tabelas, a chave estrangeira, o índice de associação e a restrição de unicidade `uk_ninja_email`. A consolidação substituiu as antigas V2 e V3, pois o banco H2 local continha apenas dados descartáveis e foi recriado.
+
+A nova V1 foi aplicada com sucesso no H2. Sua execução no PostgreSQL será validada na próxima etapa com Testcontainers. **Bancos que já tenham aplicado as migrations antigas não devem receber essa nova V1 sem recriação controlada ou estratégia de migração específica**, pois o histórico do Flyway foi redefinido.
 
 O console web do H2 está habilitado na configuração local da aplicação.
 
@@ -207,7 +224,7 @@ Os endpoints de listagem de ninjas e missões oferecem suporte à paginação e 
 | Parâmetro | Descrição | Valor padrão |
 | --- | --- | --- |
 | `page` | Número da página, começando em zero | `0` |
-| `size` | Quantidade de registros por página | `10` |
+| `size` | Quantidade de registros por página, limitada a 50 | `10` |
 | `sort` | Campo e direção da ordenação | `id,asc` |
 
 ### Exemplos de requisições
@@ -229,6 +246,23 @@ Listar a primeira página de missões, ordenadas pelo nome:
 ```http
 GET /missoes?page=0&size=5&sort=nome,asc
 ```
+
+### Limite e validação da ordenação
+
+O tamanho padrão é de **10 registros por página**, com limite máximo de **50**. Se `size` for maior que 50, a API aplica automaticamente `size=50` e retorna `200 OK`.
+
+Os endpoints aceitam ordenação por propriedades válidas das entidades. Uma propriedade inexistente, como em `GET /ninjas?sort=campoInexistente,asc`, retorna `400 Bad Request`, com uma mensagem como:
+
+```json
+{
+  "timestamp": "2026-12-04T21:26:57",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "Campo de ordenação inválido: campoInexistente"
+}
+```
+
+O horário acima é ilustrativo. A verificação de campo inexistente não significa que todos os valores inválidos possíveis para `page`, `size` e `sort` tenham exatamente a mesma resposta.
 
 ### Estrutura da resposta
 
@@ -279,7 +313,7 @@ Exemplo ilustrativo de uma resposta de `GET /ninjas?page=0&size=2&sort=nome,asc`
 
 A configuração é aplicada globalmente por meio da classe `PaginationConfig`, sem necessidade de modificar os controllers ou services.
 
-**Observação:** a paginação altera o formato das respostas dos endpoints de listagem. Em vez de um array JSON diretamente na raiz, os registros são retornados dentro do campo `content`. Os parâmetros `page`, `size` e `sort` continuam disponíveis nas requisições, mas o JSON de resposta não apresenta mais os campos `first`, `last`, `empty`, `numberOfElements`, `pageable` e `sort` da representação anterior.
+**Observação:** a representação paginada utiliza `content` e `page`. Os parâmetros `page`, `size` e `sort` continuam disponíveis nas requisições, mas a resposta não contém mais os campos `first`, `last`, `empty`, `numberOfElements`, `pageable` e `sort` da representação antiga.
 
 
 ## Códigos de resposta HTTP
@@ -298,6 +332,8 @@ A API utiliza os seguintes códigos de resposta:
 Os erros da API são tratados de forma centralizada pelo `GlobalExceptionHandler`, responsável por padronizar as respostas para falhas de validação, recursos não encontrados, conflitos de regras de negócio, violações de integridade dos dados e problemas na leitura do JSON.
 
 As respostas tratadas pelo `GlobalExceptionHandler` incluem informações como código HTTP, mensagem descritiva e data e hora da ocorrência. Os erros de validação também apresentam os campos inválidos e suas respectivas mensagens. Algumas respostas HTTP geradas diretamente pelo framework podem ter formato diferente.
+
+Quando um mesmo campo viola mais de uma regra de validação, suas mensagens são agrupadas em uma única string, separadas por `; `. Se alguma violação não possuir mensagem, o texto padrão será `"Valor inválido"`. O formato `errors` continua sendo um objeto cujas chaves são os nomes dos campos.
 
 
 ## Exemplos de utilização da API
@@ -428,7 +464,7 @@ Content-Type: application/json
 }
 ```
 
-A resposta identifica os campos inválidos por meio do objeto `errors`, apresentando as respectivas mensagens de validação.
+A resposta identifica os campos inválidos por meio do objeto `errors`, apresentando as respectivas mensagens de validação. Se houver mais de uma mensagem para o mesmo campo, elas serão concatenadas com `; `.
 
 ### Exemplo de conflito de e-mail
 
@@ -467,7 +503,7 @@ A API impede o cadastro de ninjas com e-mails duplicados, considerando a normali
 
 ## Testes automatizados
 
-O projeto conta com **167 testes automatizados**, abrangendo serviços, controllers, regras de negócio, validação de dados, persistência e tratamento de exceções.
+O projeto conta com **175 testes automatizados**, abrangendo serviços, controllers, regras de negócio, validação de dados, persistência e tratamento de exceções.
 
 Os testes utilizam **JUnit 5, Spring Boot Test, MockMvc e H2 em memória**, permitindo validar o funcionamento da aplicação em um ambiente isolado.
 
@@ -491,7 +527,7 @@ target/site/jacoco/index.html
 
 ### Resultados de cobertura
 
-O último relatório local analisado apresentou:
+O relatório de cobertura registrado anteriormente apresentou os percentuais abaixo (não necessariamente os da execução mais recente com 175 testes):
 
 | Indicador | Cobertura |
 | --- | ---: |
@@ -500,7 +536,7 @@ O último relatório local analisado apresentou:
 | Linhas | 99,4% |
 | Métodos | 98,7% |
 
-Esses resultados representam a versão analisada e podem variar conforme novas funcionalidades forem implementadas.
+Esses percentuais são históricos e podem variar conforme novas funcionalidades forem implementadas. A execução mais recente informou que o limite mínimo de cobertura foi atendido; consulte `target/site/jacoco/index.html` para obter os percentuais atualizados.
 
 A cobertura de 100% das ramificações indica que todos os caminhos condicionais contabilizados pelo JaCoCo foram executados pelos testes, mas não significa ausência completa de defeitos.
 
@@ -526,9 +562,10 @@ O workflow em `.github/workflows/tests.yml` utiliza o GitHub Actions para:
 
 O workflow executa automaticamente em:
 
-- **Pushes em qualquer branch:** valida as alterações enviadas ao repositório.
-- **Pull Requests direcionadas à `main`:** executa os testes antes da integração do código.
-- **Merge na `main`:** executa novamente os testes após a incorporação das alterações.
+- **Pushes na `main`:** executa os testes após alterações integradas à branch principal.
+- **Pull Requests direcionados à `main`:** executa os testes antes da integração do código, inclusive quando o PR recebe novos commits.
+
+Essa configuração evita execuções redundantes em branches de desenvolvimento sem PR aberto.
 
 ### Proteção da branch principal
 

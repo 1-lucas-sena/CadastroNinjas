@@ -1,10 +1,18 @@
-
 package lucassena.CadastroDeNinjas.exceptions;
 
 import lucassena.CadastroDeNinjas.ninjas.NinjaModel;
 import lucassena.CadastroDeNinjas.ninjas.NinjaRepository;
 import lucassena.CadastroDeNinjas.util.Rank;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.hibernate.exception.ConstraintViolationException;
+import java.sql.SQLException;
 
+import java.util.List;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -320,9 +328,183 @@ class GlobalExceptionHandlerTest {
     }
 
 
+    @Test
+    void deveAgruparMensagensDeValidacaoDoMesmoCampo() {
+
+        // ARRANGE
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+        FieldError erro1 = new FieldError(
+                "ninjaDTO",
+                "nome",
+                "Nome não pode estar em branco"
+        );
+
+        FieldError erro2 = new FieldError(
+                "ninjaDTO",
+                "nome",
+                "Nome deve ter entre 3 e 100 caracteres"
+        );
+
+        BindingResult bindingResult = mock(BindingResult.class);
+
+        when(bindingResult.getFieldErrors())
+                .thenReturn(List.of(erro1, erro2));
+
+        MethodArgumentNotValidException exception =
+                mock(MethodArgumentNotValidException.class);
+
+        when(exception.getBindingResult())
+                .thenReturn(bindingResult);
+
+        // ACT
+        ResponseEntity<ValidationErrorResponse> resposta =
+                handler.tratarErroDeValidacao(exception);
+
+        // ASSERT
+        assertEquals(HttpStatus.BAD_REQUEST, resposta.getStatusCode());
+
+        ValidationErrorResponse erro = resposta.getBody();
+
+        assertNotNull(erro);
+        assertEquals(400, erro.getStatus());
+        assertEquals("Erro de validação", erro.getMessage());
+
+        assertEquals(
+                "Nome não pode estar em branco; " +
+                        "Nome deve ter entre 3 e 100 caracteres",
+                erro.getErrors().get("nome")
+        );
+
+        assertEquals(1, erro.getErrors().size());
+    }
 
 
+    @Test
+    void deveUtilizarMensagemPadraoQuandoValidacaoNaoPossuirMensagem() {
 
+        // ARRANGE
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+        FieldError erroSemMensagem = new FieldError(
+                "ninjaDTO",
+                "nome",
+                (String) null
+        );
+
+        BindingResult bindingResult = mock(BindingResult.class);
+
+        when(bindingResult.getFieldErrors())
+                .thenReturn(List.of(erroSemMensagem));
+
+        MethodArgumentNotValidException exception =
+                mock(MethodArgumentNotValidException.class);
+
+        when(exception.getBindingResult())
+                .thenReturn(bindingResult);
+
+        // ACT
+        ResponseEntity<ValidationErrorResponse> resposta =
+                handler.tratarErroDeValidacao(exception);
+
+        // ASSERT
+        assertEquals(HttpStatus.BAD_REQUEST, resposta.getStatusCode());
+
+        ValidationErrorResponse erro = resposta.getBody();
+
+        assertNotNull(erro);
+        assertEquals(400, erro.getStatus());
+
+        assertEquals(
+                "Valor inválido",
+                erro.getErrors().get("nome")
+        );
+    }
+
+
+    @Test
+    void deveRetornar409ComMensagemEspecificaParaEmailDuplicado() {
+
+        // ARRANGE
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+        SQLException erroSql = new SQLException(
+                "Violação de unicidade",
+                "23505"
+        );
+
+        ConstraintViolationException violacao =
+                new ConstraintViolationException(
+                        "Violação de restrição de e-mail",
+                        erroSql,
+                        "uk_ninja_email"
+                );
+
+        DataIntegrityViolationException exception =
+                new DataIntegrityViolationException(
+                        "Erro de integridade",
+                        violacao
+                );
+
+        // ACT
+        ResponseEntity<ErrorResponse> resposta =
+                handler.tratarViolacaoDeIntegridade(exception);
+
+        // ASSERT
+        assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
+
+        ErrorResponse erro = resposta.getBody();
+
+        assertNotNull(erro);
+        assertEquals(409, erro.getStatus());
+        assertEquals("Conflict", erro.getError());
+        assertEquals("Email já cadastrado", erro.getMessage());
+        assertNotNull(erro.getTimestamp());
+    }
+
+
+    @Test
+    void deveRetornarMensagemGenericaParaOutraRestricao() {
+
+        // ARRANGE
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+        SQLException erroSql = new SQLException(
+                "Violação de chave estrangeira",
+                "23503"
+        );
+
+        ConstraintViolationException violacao =
+                new ConstraintViolationException(
+                        "Violação de integridade",
+                        erroSql,
+                        "fk_cadastro_missao"
+                );
+
+        DataIntegrityViolationException exception =
+                new DataIntegrityViolationException(
+                        "Erro de integridade",
+                        violacao
+                );
+
+        // ACT
+        ResponseEntity<ErrorResponse> resposta =
+                handler.tratarViolacaoDeIntegridade(exception);
+
+        // ASSERT
+        assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
+
+        ErrorResponse erro = resposta.getBody();
+
+        assertNotNull(erro);
+        assertEquals(409, erro.getStatus());
+        assertEquals("Conflict", erro.getError());
+
+        assertEquals(
+                "Operação não permitida devido a uma restrição de integridade dos dados",
+                erro.getMessage()
+        );
+    }
 
 
 }
