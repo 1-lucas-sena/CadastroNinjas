@@ -8,7 +8,9 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.data.core.PropertyReferenceException;
 import tools.jackson.databind.exc.InvalidFormatException;
+import org.hibernate.exception.ConstraintViolationException;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -43,12 +45,18 @@ public class GlobalExceptionHandler {
 
         exception.getBindingResult()
                 .getFieldErrors()
-                .forEach(error ->
-                        erros.put(
-                                error.getField(),
-                                error.getDefaultMessage()
-                        )
-                );
+                .forEach(error -> {
+                    String mensagem = error.getDefaultMessage();
+
+                    erros.merge(
+                            error.getField(),
+                            mensagem != null ? mensagem : "Valor inválido",
+                            (mensagemAtual, novaMensagem) ->
+                                    mensagemAtual + "; " + novaMensagem
+                    );
+                });
+
+
 
         ValidationErrorResponse error = new ValidationErrorResponse(
                 LocalDateTime.now(),
@@ -63,21 +71,43 @@ public class GlobalExceptionHandler {
                 .body(error);
     }
 
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> tratarViolacaoDeIntegridade(
             DataIntegrityViolationException exception) {
+
+        String mensagem =
+                "Operação não permitida devido a uma restrição de integridade dos dados";
+
+        Throwable causa = exception;
+
+        while (causa != null) {
+
+            if (causa instanceof ConstraintViolationException violacao) {
+
+                String nomeRestricao = violacao.getConstraintName();
+
+                if ("uk_ninja_email".equalsIgnoreCase(nomeRestricao)) {
+                    mensagem = "Email já cadastrado";
+                    break;
+                }
+            }
+
+            causa = causa.getCause();
+        }
 
         ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
-                "Operação não permitida devido a uma restrição de integridade dos dados"
+                mensagem
         );
 
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(error);
     }
+
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
@@ -135,4 +165,23 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.CONFLICT)
                 .body(error);
     }
+
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<ErrorResponse> tratarOrdenacaoInvalida(
+            PropertyReferenceException exception) {
+
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                "Campo de ordenação inválido: " +
+                        exception.getPropertyName()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(error);
+    }
+
 }

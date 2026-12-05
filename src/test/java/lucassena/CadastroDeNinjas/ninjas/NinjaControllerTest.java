@@ -684,6 +684,35 @@ class NinjaControllerTest {
 
         return ninjaRepository.saveAndFlush(ninja);
     }
+
+
+    @Test
+    void deveRetornar400QuandoOrdenacaoDeNinjasForInvalida() throws Exception {
+
+        // ACT + ASSERT
+        mockMvc.perform(get("/ninjas")
+                        .param("sort", "campoInexistente,asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message")
+                        .value("Campo de ordenação inválido: campoInexistente"));
+    }
+
+
+    @Test
+    void deveLimitarPaginacaoDeNinjasA50Registros() throws Exception {
+
+        // ACT + ASSERT
+        mockMvc.perform(get("/ninjas")
+                        .param("page", "0")
+                        .param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.number").value(0))
+                .andExpect(jsonPath("$.page.size").value(50));
+    }
+
+
 }
 
 
