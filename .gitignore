@@ -32,3 +32,11 @@ build/
 ### VS Code ###
 .vscode/
 /data/
+
+# Credenciais e configurações locais
+.env
+.env.*
+!.env.example
+
+# Backup temporário do script de configuração
+pom.xml.bak
