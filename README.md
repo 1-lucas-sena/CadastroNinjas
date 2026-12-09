@@ -16,7 +16,9 @@ API REST desenvolvida com **Java 21** e **Spring Boot 4.1.1** para gerenciamento
 - Bean Validation
 - Maven e Maven Wrapper
 - Flyway
-- H2 Database, utilizado em arquivo na execução local e em memória nos testes automatizados
+- Docker Compose e Testcontainers
+- PostgreSQL 17, utilizado no desenvolvimento com Docker Compose e nos testes de integração com Testcontainers
+- H2 Database, disponível pelo perfil `h2` (banco local em arquivo) e em memória nos testes existentes
 - JUnit 5, Spring Boot Test e MockMvc
 - JaCoCo, para cobertura de testes
 - GitHub Actions, para integração contínua
@@ -63,7 +65,6 @@ A hierarquia dos ranks é: `D < C < B < A < S`.
 - Apenas missões com status `DISPONIVEL` ou `EM_ANDAMENTO` podem receber ninjas.
 
 ```mermaid
-
 stateDiagram-v2
     direction LR
 
@@ -105,7 +106,7 @@ O diagrama mostra as principais transições e não é exaustivo. A reavaliaçã
 - O banco possui a restrição de unicidade `uk_ninja_email`, que impede a persistência de e-mails duplicados mesmo quando duas requisições passam pela verificação prévia da aplicação.
 - Quando o `GlobalExceptionHandler` identifica uma violação da restrição `uk_ninja_email`, retorna a mensagem `"Email já cadastrado"`. Violações de integridade não identificadas por essa restrição mantêm uma mensagem genérica, sem divulgar detalhes internos.
 
-O tratamento da exceção foi testado de forma isolada. A concorrência real entre cadastros simultâneos será testada com PostgreSQL e Testcontainers em uma etapa posterior.
+O tratamento de conflitos é verificado em testes de exceções, requisições HTTP simultâneas e transações JDBC independentes sobre PostgreSQL. Há também testes diretos das restrições de unicidade e chave estrangeira.
 
 
 ## Executando o projeto
@@ -114,6 +115,7 @@ O tratamento da exceção foi testado de forma isolada. A concorrência real ent
 
 - JDK 21
 - Git
+- Docker Desktop ou Docker Engine com Docker Compose, para PostgreSQL e testes com Testcontainers
 
 Clone o repositório:
 
@@ -122,36 +124,95 @@ git clone https://github.com/1-lucas-sena/CadastroNinjas.git
 cd CadastroNinjas
 ```
 
-No Windows, com PowerShell:
+Para iniciar a API com **H2 local** no Windows (PowerShell):
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"
 ```
 
 No Linux ou macOS:
 
 ```bash
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=h2
 ```
+
+Para usar PostgreSQL, consulte a seção **Executar a API com PostgreSQL** abaixo.
 
 ### Banco de dados
 
-A aplicação utiliza o **H2 Database** como banco de dados.
+O projeto suporta **H2** e **PostgreSQL 17**:
 
-- **Execução local:** H2 em arquivo, com persistência dos dados em `./data/CadastroDeNinjasDb`.
-- **Testes automatizados:** H2 em memória, utilizando o perfil `test`, sem alterar os dados da execução local.
-- **Migrações:** gerenciadas pelo Flyway, responsável pelo versionamento da estrutura do banco de dados.
+- **H2 local:** banco em arquivo `./data/CadastroDeNinjasDb`, acessado explicitamente pelo perfil `h2`.
+- **PostgreSQL local:** banco persistente executado com Docker Compose, na porta `127.0.0.1:55432` por padrão. A API utiliza o perfil `postgres` para se conectar a ele.
+- **Testes existentes:** H2 em memória pelo perfil `test`.
+- **Testes de integração PostgreSQL:** containers temporários e isolados, criados pelo Testcontainers. Não usam o banco de desenvolvimento.
+- **Flyway:** gerencia as migrations, com `spring.flyway.locations=classpath:db/migrations` e Hibernate configurado com `ddl-auto=validate`.
 
-As migrations iniciais foram consolidadas em `V1__cria_tabelas_iniciais.sql`, que cria as tabelas, a chave estrangeira, o índice de associação e a restrição de unicidade `uk_ninja_email`. A consolidação substituiu as antigas V2 e V3, pois o banco H2 local continha apenas dados descartáveis e foi recriado.
+As propriedades comuns do Spring Boot, JPA e Flyway estão no `application.properties`. **As configurações de conexão e do console H2 ficam nos arquivos específicos de cada perfil**: `application-h2.properties` e `application-postgres.properties`. O arquivo `application-test.properties` mantém o H2 em memória para os testes existentes, enquanto `@ServiceConnection` conecta os testes de integração ao PostgreSQL temporário.
 
-A nova V1 foi aplicada com sucesso no H2. Sua execução no PostgreSQL será validada na próxima etapa com Testcontainers. **Bancos que já tenham aplicado as migrations antigas não devem receber essa nova V1 sem recriação controlada ou estratégia de migração específica**, pois o histórico do Flyway foi redefinido.
+Para a execução local, selecione explicitamente `h2` ou `postgres`. Não há um perfil padrão de banco definido em `application.properties`; portanto, iniciar sem perfil não é a forma documentada de executar a aplicação.
 
-O console web do H2 está habilitado na configuração local da aplicação.
+A estrutura inicial está em `V1__cria_tabelas_iniciais.sql`, que cria `tb_cadastro`, `tb_missoes`, a chave estrangeira, o índice de associação e a restrição `uk_ninja_email`. A antiga sequência V1/V2/V3 foi consolidada em uma única V1 durante a preparação do projeto, utilizando um H2 descartável. A migration foi aplicada com sucesso tanto no H2 quanto no PostgreSQL 17, incluindo no Testcontainers.
 
-As configurações podem ser consultadas em:
+**Atenção ao histórico Flyway:** bancos existentes que já aplicaram as migrations antigas não devem reutilizar essa V1 modificada sem uma estratégia controlada de migração ou recriação. Depois de aplicada em bancos persistentes, a V1 não deve ser editada; futuras alterações devem ser feitas em novas versões de migration.
 
-- `src/main/resources/application.properties`
-- `src/test/resources/application-test.properties`
+### PostgreSQL com Docker Compose
+
+1. Crie seu arquivo local `.env` com base no modelo versionado:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Edite o `.env` para definir `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` e, opcionalmente, `POSTGRES_PORT`. O arquivo `.env` é ignorado pelo Git; **não envie credenciais ao repositório**.
+3. Inicie somente o PostgreSQL:
+
+   ```powershell
+   docker compose config --quiet
+   docker compose up -d postgres
+   docker compose ps
+   ```
+
+4. Confira a conexão:
+
+   ```powershell
+   docker compose exec postgres pg_isready -U ninjas -d cadastro_ninjas
+   ```
+
+O Compose publica a porta do PostgreSQL apenas em `127.0.0.1` e utiliza o volume nomeado `cadastro_ninjas_pgdata` para preservar os dados após a recriação do container. `docker compose down -v` **remove volumes e pode apagar os dados**.
+
+As variáveis `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` inicializam um banco novo. Alterá-las no `.env` não redefine automaticamente usuários, senhas ou nomes em um volume já inicializado; nesse caso, ajuste o banco existente de forma apropriada.
+
+O `compose.yaml` também contém um serviço `api` sob o perfil `full`, reservado para a próxima etapa. **Ainda não há Dockerfile para construir a API pelo Compose.** Nesta etapa, inicie apenas `postgres` e execute a aplicação Java localmente.
+
+### Executar a API com PostgreSQL
+
+No PowerShell, com o PostgreSQL iniciado, carregue a senha do `.env` na variável utilizada pelo Spring Boot:
+
+```powershell
+$env:DB_PASSWORD = ((Get-Content .env | Where-Object { $_ -match '^POSTGRES_PASSWORD=' } | Select-Object -First 1) -split '=', 2)[1]
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=postgres"
+```
+
+O comando acima é um exemplo para o formato simples `POSTGRES_PASSWORD=valor` usado neste projeto. O Spring Boot executado diretamente pelo Maven **não lê automaticamente** o `.env` do Docker Compose. A conexão local está definida em `src/main/resources/application-postgres.properties` e pressupõe as configurações padrão de usuário, banco e porta utilizadas no desenvolvimento; se forem alteradas no `.env`, ajuste também as variáveis de ambiente ou propriedades correspondentes ao iniciar a aplicação.
+
+Para executar com H2 local, selecione explicitamente o perfil `h2`:
+
+```powershell
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"
+```
+
+O console web do H2 é habilitado no perfil `h2` e desabilitado no perfil `postgres`.
+
+Arquivos de configuração:
+
+- `src/main/resources/application.properties` — propriedades comuns, sem URL de banco.
+- `src/main/resources/application-h2.properties` — H2 local em arquivo, ativado por `h2`.
+- `src/main/resources/application-postgres.properties` — conexão PostgreSQL local, ativada por `postgres`.
+- `src/test/resources/application-test.properties` — configuração H2 dos testes existentes.
+- `compose.yaml`, `.env.example` e `.gitignore` — containers e variáveis locais.
+
+**Importante:** o Compose carrega `.env` automaticamente, mas o processo Java iniciado diretamente pelo Maven ou IntelliJ não o carrega por padrão; forneça `DB_PASSWORD` ao ativar `postgres`.
 
 
 ## Documentação interativa da API
@@ -503,9 +564,9 @@ A API impede o cadastro de ninjas com e-mails duplicados, considerando a normali
 
 ## Testes automatizados
 
-O projeto conta com **175 testes automatizados**, abrangendo serviços, controllers, regras de negócio, validação de dados, persistência e tratamento de exceções.
+O projeto conta com **180 testes automatizados**: 175 testes existentes, principalmente com H2, e 5 testes de integração com PostgreSQL via Testcontainers. Eles abrangem serviços, controllers, regras de negócio, validações, persistência, migrations, concorrência e integridade referencial.
 
-Os testes utilizam **JUnit 5, Spring Boot Test, MockMvc e H2 em memória**, permitindo validar o funcionamento da aplicação em um ambiente isolado.
+A suíte utiliza **JUnit 5, Spring Boot Test, MockMvc, H2 em memória e Testcontainers com PostgreSQL 17**. Para executar os testes PostgreSQL, o Docker Engine deve estar disponível. Os containers de teste são independentes do volume do banco de desenvolvimento.
 
 Para executar os testes e gerar o relatório de cobertura no Windows:
 
@@ -527,7 +588,7 @@ target/site/jacoco/index.html
 
 ### Resultados de cobertura
 
-O relatório de cobertura registrado anteriormente apresentou os percentuais abaixo (não necessariamente os da execução mais recente com 175 testes):
+Um relatório de cobertura histórico, anterior à execução completa com 180 testes, apresentou os percentuais abaixo:
 
 | Indicador | Cobertura |
 | --- | ---: |
@@ -536,7 +597,7 @@ O relatório de cobertura registrado anteriormente apresentou os percentuais aba
 | Linhas | 99,4% |
 | Métodos | 98,7% |
 
-Esses percentuais são históricos e podem variar conforme novas funcionalidades forem implementadas. A execução mais recente informou que o limite mínimo de cobertura foi atendido; consulte `target/site/jacoco/index.html` para obter os percentuais atualizados.
+Esses percentuais são históricos e podem variar conforme novas funcionalidades forem implementadas. A execução mais recente com 180 testes confirmou que o limite mínimo de cobertura foi atendido; consulte `target/site/jacoco/index.html` para obter os percentuais atualizados.
 
 A cobertura de 100% das ramificações indica que todos os caminhos condicionais contabilizados pelo JaCoCo foram executados pelos testes, mas não significa ausência completa de defeitos.
 
@@ -546,7 +607,7 @@ O projeto utiliza o `jacoco:check` para exigir uma cobertura mínima de **90% da
 
 Essa verificação é executada durante a fase `verify` do Maven. Caso a cobertura fique abaixo do limite estabelecido, a compilação é reprovada com `BUILD FAILURE`.
 
-Como o GitHub Actions executa `mvn -B clean verify`, essa regra também é aplicada automaticamente no CI, impedindo o merge quando o check obrigatório não for aprovado.
+Como o GitHub Actions executa `mvn -B clean verify`, essa regra também é aplicada no CI. Os testes com Testcontainers exigem um runner com Docker disponível; essa condição deve ser confirmada na execução do workflow antes do merge.
 
 
 ## Integração contínua
@@ -594,6 +655,9 @@ CadastroNinjas/
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
+├── compose.yaml
+├── .env.example
+├── .gitignore
 ├── src/
 │   ├── main/
 │   │   ├── java/
@@ -606,9 +670,14 @@ CadastroNinjas/
 │   │   │       ├── ninjas/
 │   │   │       └── util/
 │   │   └── resources/
+│   │       ├── application.properties
+│   │       ├── application-h2.properties
+│   │       ├── application-postgres.properties
+│   │       └── db/migrations/
 │   └── test/
-│       ├── java/
+│       ├── java/ (inclui integration/PostgresIntegrationTest.java)
 │       └── resources/
+│           └── application-test.properties
 ├── mvnw
 ├── mvnw.cmd
 ├── pom.xml
