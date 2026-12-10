@@ -1,0 +1,37 @@
+
+# Git
+.git
+.gitignore
+
+# IntelliJ e outros editores
+.idea
+.vscode
+*.iml
+*.ipr
+*.iws
+
+# Arquivos gerados pelo Maven
+target
+**/target
+
+# Banco H2 local
+data
+**/*.mv.db
+**/*.trace.db
+
+# Credenciais e arquivos de ambiente
+.env
+.env.*
+!.env.example
+
+# Arquivos locais e temporários
+*.log
+*.bak
+*.tmp
+
+# Docker Compose e documentação
+compose.yaml
+README.md
+
+# Scripts locais
+configurar-testcontainers.ps1

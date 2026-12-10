@@ -1,3 +1,4 @@
+````
 # CadastroDeNinjas
 
 [![Java 21](https://img.shields.io/badge/Java-21-blue?logo=openjdk)](https://www.java.com/)
@@ -16,7 +17,9 @@ API REST desenvolvida com **Java 21** e **Spring Boot 4.1.1** para gerenciamento
 - Bean Validation
 - Maven e Maven Wrapper
 - Flyway
-- Docker Compose e Testcontainers
+- Docker, Docker Compose e Testcontainers
+- Dockerfile com build em múltiplos estágios (Java 21)
+- Spring Boot Actuator, para endpoints de saúde e prontidão
 - PostgreSQL 17, utilizado no desenvolvimento com Docker Compose e nos testes de integração com Testcontainers
 - H2 Database, disponível pelo perfil `h2` (banco local em arquivo) e em memória nos testes existentes
 - JUnit 5, Spring Boot Test e MockMvc
@@ -115,7 +118,8 @@ O tratamento de conflitos é verificado em testes de exceções, requisições H
 
 - JDK 21
 - Git
-- Docker Desktop ou Docker Engine com Docker Compose, para PostgreSQL e testes com Testcontainers
+- Docker Desktop ou Docker Engine com Docker Compose, para executar os containers e os testes com Testcontainers
+- Maven Wrapper incluído no repositório (a execução integral pelo Docker não exige Maven instalado no host)
 
 Clone o repositório:
 
@@ -136,7 +140,7 @@ No Linux ou macOS:
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=h2
 ```
 
-Para usar PostgreSQL, consulte a seção **Executar a API com PostgreSQL** abaixo.
+Para executar a API e o PostgreSQL juntos com Docker, consulte **Execução completa com Docker Compose** abaixo. Para rodar a API pelo IntelliJ/Maven e usar o PostgreSQL em container, consulte **Executar a API localmente com PostgreSQL**.
 
 ### Banco de dados
 
@@ -150,7 +154,7 @@ O projeto suporta **H2** e **PostgreSQL 17**:
 
 As propriedades comuns do Spring Boot, JPA e Flyway estão no `application.properties`. **As configurações de conexão e do console H2 ficam nos arquivos específicos de cada perfil**: `application-h2.properties` e `application-postgres.properties`. O arquivo `application-test.properties` mantém o H2 em memória para os testes existentes, enquanto `@ServiceConnection` conecta os testes de integração ao PostgreSQL temporário.
 
-Para a execução local, selecione explicitamente `h2` ou `postgres`. Não há um perfil padrão de banco definido em `application.properties`; portanto, iniciar sem perfil não é a forma documentada de executar a aplicação.
+O `application.properties` define `spring.profiles.default=postgres`: na ausência de um perfil ativo explícito, a API seleciona PostgreSQL. É possível selecionar `h2` ou `test` explicitamente, sem alterar os demais ambientes. A senha do PostgreSQL continua obrigatória e deve ser fornecida por variável de ambiente ou pelas configurações do Docker Compose.
 
 A estrutura inicial está em `V1__cria_tabelas_iniciais.sql`, que cria `tb_cadastro`, `tb_missoes`, a chave estrangeira, o índice de associação e a restrição `uk_ninja_email`. A antiga sequência V1/V2/V3 foi consolidada em uma única V1 durante a preparação do projeto, utilizando um H2 descartável. A migration foi aplicada com sucesso tanto no H2 quanto no PostgreSQL 17, incluindo no Testcontainers.
 
@@ -183,18 +187,78 @@ O Compose publica a porta do PostgreSQL apenas em `127.0.0.1` e utiliza o volume
 
 As variáveis `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD` inicializam um banco novo. Alterá-las no `.env` não redefine automaticamente usuários, senhas ou nomes em um volume já inicializado; nesse caso, ajuste o banco existente de forma apropriada.
 
-O `compose.yaml` também contém um serviço `api` sob o perfil `full`, reservado para a próxima etapa. **Ainda não há Dockerfile para construir a API pelo Compose.** Nesta etapa, inicie apenas `postgres` e execute a aplicação Java localmente.
+O `compose.yaml` contém os serviços `postgres` e `api` habilitados por padrão. Para iniciar **somente o banco**, utilize `docker compose up -d postgres`. Para iniciar **ambos**, utilize `docker compose up -d --build`, conforme a seção seguinte. O perfil `full` do Docker Compose foi removido; o perfil `postgres` do Spring Boot permanece configurado para a API.
 
-### Executar a API com PostgreSQL
+### Execução completa com Docker Compose
 
-No PowerShell, com o PostgreSQL iniciado, carregue a senha do `.env` na variável utilizada pelo Spring Boot:
+A API possui um `Dockerfile` com build em múltiplos estágios: a primeira etapa usa Maven e Java 21 para gerar o JAR; a imagem final executa a aplicação com Java 21 JRE e usuário não privilegiado. O `.dockerignore` evita incluir arquivos desnecessários no contexto de build, como `target/`, dados locais do H2 e o `.env`.
+
+No PowerShell, após criar e configurar o `.env`, execute:
 
 ```powershell
-$env:DB_PASSWORD = ((Get-Content .env | Where-Object { $_ -match '^POSTGRES_PASSWORD=' } | Select-Object -First 1) -split '=', 2)[1]
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+```
+
+O Compose inicia o PostgreSQL, aguarda o healthcheck do banco e inicia a API. O container da API utiliza a rede interna do Docker para acessar `postgres:5432`; a API fica acessível no host pela porta `8080`. Não é necessário usar `--profile full`.
+
+Se a imagem `cadastro-ninjas-api:dev` já estiver construída, você pode iniciar os serviços sem reconstruí-la:
+
+```powershell
+docker compose up -d --no-build
+```
+
+Para consultar o funcionamento da aplicação:
+
+```powershell
+docker compose ps
+docker compose logs --tail=80 api
+curl.exe -i http://localhost:8080/actuator/health/readiness
+curl.exe -i "http://localhost:8080/ninjas?page=0&size=10"
+```
+
+A interface Swagger UI estará disponível em `http://localhost:8080/swagger-ui.html`.
+
+Para parar os serviços **sem apagar o volume do banco**:
+
+```powershell
+docker compose down
+```
+
+> **Cuidado:** `docker compose down -v` remove também o volume nomeado e pode apagar os dados persistidos. Se alterar o código ou as dependências da API, reconstrua a imagem com `docker compose up -d --build`.
+
+### Healthchecks e Spring Boot Actuator
+
+O projeto utiliza Spring Boot Actuator, expondo `health` e `info`, sem mostrar os detalhes internos de saúde publicamente. O Docker Compose acompanha a saúde dos dois serviços:
+
+- **PostgreSQL:** executa `pg_isready` para verificar se o banco aceita conexões.
+- **API:** utiliza `wget` dentro do container para consultar `http://127.0.0.1:8080/actuator/health/readiness`.
+
+O status `Up (healthy)` no `docker compose ps` indica que o healthcheck configurado para o serviço está passando. O endpoint de prontidão da API, quando saudável, responde `HTTP 200` com `{"status":"UP"}`. O endpoint geral `/actuator/health` também está disponível.
+
+```powershell
+curl.exe -i http://localhost:8080/actuator/health
+curl.exe -i http://localhost:8080/actuator/health/readiness
+```
+
+Há um teste automatizado `ActuatorHealthTest` que verifica o retorno `200 OK` e o campo `status=UP` no endpoint geral. O healthcheck do container foi validado também pela execução real do Docker Compose.
+
+### Executar a API localmente com PostgreSQL
+
+Para executar **somente o PostgreSQL no Docker** e iniciar a API pelo IntelliJ/Maven, execute `docker compose up -d postgres` e forneça ao processo Java as variáveis utilizadas em `application-postgres.properties`: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_PORT`.
+
+No PowerShell, para o formato simples `CHAVE=valor` do `.env.example`:
+
+```powershell
+Get-Content .env | Where-Object { $_ -match '^(POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|POSTGRES_PORT)=' } | ForEach-Object {
+    $chave, $valor = $_ -split '=', 2
+    [Environment]::SetEnvironmentVariable($chave, $valor, 'Process')
+}
 .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=postgres"
 ```
 
-O comando acima é um exemplo para o formato simples `POSTGRES_PASSWORD=valor` usado neste projeto. O Spring Boot executado diretamente pelo Maven **não lê automaticamente** o `.env` do Docker Compose. A conexão local está definida em `src/main/resources/application-postgres.properties` e pressupõe as configurações padrão de usuário, banco e porta utilizadas no desenvolvimento; se forem alteradas no `.env`, ajuste também as variáveis de ambiente ou propriedades correspondentes ao iniciar a aplicação.
+O Spring Boot executado diretamente pelo Maven ou IntelliJ **não lê automaticamente** o `.env` do Docker Compose. O arquivo `application-postgres.properties` utiliza os valores dessas variáveis, com padrões para banco, usuário e porta, mas exige a senha `POSTGRES_PASSWORD`. Na execução containerizada, as variáveis `SPRING_DATASOURCE_*` do Compose direcionam a conexão para `postgres:5432`.
 
 Para executar com H2 local, selecione explicitamente o perfil `h2`:
 
@@ -206,13 +270,11 @@ O console web do H2 é habilitado no perfil `h2` e desabilitado no perfil `postg
 
 Arquivos de configuração:
 
-- `src/main/resources/application.properties` — propriedades comuns, sem URL de banco.
+- `src/main/resources/application.properties` — propriedades comuns, perfil padrão `postgres` e configuração do Actuator.
 - `src/main/resources/application-h2.properties` — H2 local em arquivo, ativado por `h2`.
-- `src/main/resources/application-postgres.properties` — conexão PostgreSQL local, ativada por `postgres`.
-- `src/test/resources/application-test.properties` — configuração H2 dos testes existentes.
+- `src/main/resources/application-postgres.properties` — conexão PostgreSQL, ativada por `postgres`.
+- `src/test/resources/application-test.properties` — H2 dos testes existentes.
 - `compose.yaml`, `.env.example` e `.gitignore` — containers e variáveis locais.
-
-**Importante:** o Compose carrega `.env` automaticamente, mas o processo Java iniciado diretamente pelo Maven ou IntelliJ não o carrega por padrão; forneça `DB_PASSWORD` ao ativar `postgres`.
 
 
 ## Documentação interativa da API
@@ -564,7 +626,7 @@ A API impede o cadastro de ninjas com e-mails duplicados, considerando a normali
 
 ## Testes automatizados
 
-O projeto conta com **180 testes automatizados**: 175 testes existentes, principalmente com H2, e 5 testes de integração com PostgreSQL via Testcontainers. Eles abrangem serviços, controllers, regras de negócio, validações, persistência, migrations, concorrência e integridade referencial.
+O projeto conta com **181 testes automatizados**: 175 testes existentes, principalmente com H2; 5 testes de integração com PostgreSQL via Testcontainers; e 1 teste do endpoint de saúde do Actuator. Eles abrangem serviços, controllers, regras de negócio, validações, persistência, migrations, concorrência, integridade referencial e monitoramento de saúde.
 
 A suíte utiliza **JUnit 5, Spring Boot Test, MockMvc, H2 em memória e Testcontainers com PostgreSQL 17**. Para executar os testes PostgreSQL, o Docker Engine deve estar disponível. Os containers de teste são independentes do volume do banco de desenvolvimento.
 
@@ -588,7 +650,7 @@ target/site/jacoco/index.html
 
 ### Resultados de cobertura
 
-Um relatório de cobertura histórico, anterior à execução completa com 180 testes, apresentou os percentuais abaixo:
+Um relatório de cobertura histórico, anterior à execução completa com 181 testes, apresentou os percentuais abaixo:
 
 | Indicador | Cobertura |
 | --- | ---: |
@@ -597,7 +659,7 @@ Um relatório de cobertura histórico, anterior à execução completa com 180 t
 | Linhas | 99,4% |
 | Métodos | 98,7% |
 
-Esses percentuais são históricos e podem variar conforme novas funcionalidades forem implementadas. A execução mais recente com 180 testes confirmou que o limite mínimo de cobertura foi atendido; consulte `target/site/jacoco/index.html` para obter os percentuais atualizados.
+Esses percentuais são históricos e podem variar conforme novas funcionalidades forem implementadas. A execução mais recente com 181 testes confirmou que o limite mínimo de cobertura foi atendido; consulte `target/site/jacoco/index.html` para obter os percentuais atualizados.
 
 A cobertura de 100% das ramificações indica que todos os caminhos condicionais contabilizados pelo JaCoCo foram executados pelos testes, mas não significa ausência completa de defeitos.
 
@@ -655,6 +717,8 @@ CadastroNinjas/
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
+├── Dockerfile
+├── .dockerignore
 ├── compose.yaml
 ├── .env.example
 ├── .gitignore
@@ -675,7 +739,7 @@ CadastroNinjas/
 │   │       ├── application-postgres.properties
 │   │       └── db/migrations/
 │   └── test/
-│       ├── java/ (inclui integration/PostgresIntegrationTest.java)
+│       ├── java/ (inclui integration/PostgresIntegrationTest.java e actuator/ActuatorHealthTest.java)
 │       └── resources/
 │           └── application-test.properties
 ├── mvnw
@@ -683,3 +747,5 @@ CadastroNinjas/
 ├── pom.xml
 └── README.md
 ```
+
+````
