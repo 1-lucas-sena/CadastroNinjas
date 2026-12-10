@@ -111,6 +111,12 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- Monitoramento e healthcheck da aplicação -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
 
 
 	</dependencies>

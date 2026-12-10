@@ -24,10 +24,11 @@ services:
       timeout: 5s
       retries: 5
 
+
   api:
+    image: cadastro-ninjas-api:dev
     build: .
     container_name: cadastro-ninjas-api
-    profiles: ["full"]
 
     ports:
       - "8080:8080"
@@ -41,6 +42,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:8080/actuator/health/readiness || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
 
 volumes:
   cadastro_ninjas_pgdata:
