@@ -81,7 +81,7 @@ public class MissionService {
         MissionModel savedMission =
                 missionRepository.save(mission);
 
-        missionStatusService.reavaliarStatus(savedMission);
+        missionStatusService.reevaluateStatus(savedMission);
 
         return missionMapper.map(savedMission);
     }
@@ -91,7 +91,7 @@ public class MissionService {
 
         MissionModel mission = findById(id);
 
-        if (ninjaRepository.existsByMissoes_Id(id)) {
+        if (ninjaRepository.existsByMission_Id(id)) {
             throw new BusinessRuleException(
                     "Não é possível excluir uma missão que possui ninjas vinculados");
         }

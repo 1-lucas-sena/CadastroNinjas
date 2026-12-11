@@ -500,11 +500,11 @@ class MissionControllerTest {
         );
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome("Ninja Rank B");
+        ninja.setName("Ninja Rank B");
         ninja.setEmail("controller.diminuir.rank@example.com");
-        ninja.setIdade(25);
+        ninja.setAge(25);
         ninja.setRank(Rank.B);
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
@@ -548,10 +548,10 @@ class MissionControllerTest {
         );
 
         // O vínculo deve ser preservado
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
         assertEquals(
                 missaoId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
     }
 
@@ -566,11 +566,11 @@ class MissionControllerTest {
         );
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome("Ninja Rank B");
+        ninja.setName("Ninja Rank B");
         ninja.setEmail("controller.aumentar.rank@example.com");
-        ninja.setIdade(25);
+        ninja.setAge(25);
         ninja.setRank(Rank.B);
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
@@ -614,10 +614,10 @@ class MissionControllerTest {
         );
 
         // O ninja continua vinculado à missão
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
         assertEquals(
                 missaoId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
     }
 
@@ -637,7 +637,7 @@ class MissionControllerTest {
         long quantidadeAntes = missionRepository.count();
 
         assertTrue(missionRepository.existsById(missaoId));
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
 
         // ACT + ASSERT
         mockMvc.perform(delete("/missoes/{id}", missaoId))
@@ -667,11 +667,11 @@ class MissionControllerTest {
         );
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome("Ninja Vinculado");
+        ninja.setName("Ninja Vinculado");
         ninja.setEmail("exclusao.controller@example.com");
-        ninja.setIdade(25);
+        ninja.setAge(25);
         ninja.setRank(Rank.D);
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
@@ -705,10 +705,10 @@ class MissionControllerTest {
                 missaoSalva.getStatus()
         );
 
-        assertNotNull(ninjaSalvo.getMissoes());
+        assertNotNull(ninjaSalvo.getMission());
         assertEquals(
                 missaoId,
-                ninjaSalvo.getMissoes().getId()
+                ninjaSalvo.getMission().getId()
         );
 
         assertEquals(

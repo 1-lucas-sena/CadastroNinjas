@@ -59,9 +59,9 @@ class NinjaControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[0].id").value(ninja1.getId()))
-                .andExpect(jsonPath("$.content[0].nome").value("Naruto"))
+                .andExpect(jsonPath("$.content[0].name").value("Naruto"))
                 .andExpect(jsonPath("$.content[1].id").value(ninja2.getId()))
-                .andExpect(jsonPath("$.content[1].nome").value("Sasuke"))
+                .andExpect(jsonPath("$.content[1].name").value("Sasuke"))
                 .andExpect(jsonPath("$.page.number").value(0))
                 .andExpect(jsonPath("$.page.size").value(10))
                 .andExpect(jsonPath("$.page.totalElements").value(2))
@@ -118,12 +118,12 @@ class NinjaControllerTest {
         mockMvc.perform(get("/ninjas")
                         .param("page", "0")
                         .param("size", "2")
-                        .param("sort", "nome,asc"))
+                        .param("sort", "name,asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
                 .andExpect(jsonPath("$.content[0].id").value(ninja3.getId()))
-                .andExpect(jsonPath("$.content[0].nome").value("Kakashi"))
-                .andExpect(jsonPath("$.content[1].nome").value("Naruto"))
+                .andExpect(jsonPath("$.content[0].name").value("Kakashi"))
+                .andExpect(jsonPath("$.content[1].name").value("Naruto"))
                 .andExpect(jsonPath("$.page.number").value(0))
                 .andExpect(jsonPath("$.page.size").value(2))
                 .andExpect(jsonPath("$.page.totalElements").value(3))
@@ -133,10 +133,10 @@ class NinjaControllerTest {
         mockMvc.perform(get("/ninjas")
                         .param("page", "1")
                         .param("size", "2")
-                        .param("sort", "nome,asc"))
+                        .param("sort", "name,asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
-                .andExpect(jsonPath("$.content[0].nome").value("Sasuke"))
+                .andExpect(jsonPath("$.content[0].name").value("Sasuke"))
                 .andExpect(jsonPath("$.page.number").value(1))
                 .andExpect(jsonPath("$.page.size").value(2))
                 .andExpect(jsonPath("$.page.totalElements").value(3))
@@ -182,12 +182,12 @@ class NinjaControllerTest {
                 )
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.nome").value("Naruto Uzumaki"))
+                .andExpect(jsonPath("$.name").value("Naruto Uzumaki"))
                 .andExpect(jsonPath("$.email")
                         .value("naruto.cadastro@example.com"))
-                .andExpect(jsonPath("$.idade").value(17))
+                .andExpect(jsonPath("$.age").value(17))
                 .andExpect(jsonPath("$.rank").value("A"))
-                .andExpect(jsonPath("$.missaoId").isEmpty())
+                .andExpect(jsonPath("$.missionId").isEmpty())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
@@ -206,8 +206,8 @@ class NinjaControllerTest {
                 .findFirst()
                 .orElseThrow();
 
-        assertEquals("Naruto Uzumaki", ninjaSalvo.getNome());
-        assertEquals(17, ninjaSalvo.getIdade());
+        assertEquals("Naruto Uzumaki", ninjaSalvo.getName());
+        assertEquals(17, ninjaSalvo.getAge());
         assertEquals(Rank.A, ninjaSalvo.getRank());
     }
 
@@ -316,7 +316,7 @@ class NinjaControllerTest {
                 .findById(ninjaExistente.getId())
                 .orElseThrow();
 
-        assertEquals("Sasuke Uchiha", ninjaSalvo.getNome());
+        assertEquals("Sasuke Uchiha", ninjaSalvo.getName());
         assertEquals(
                 "sasuke.duplicado@example.com",
                 ninjaSalvo.getEmail()
@@ -352,12 +352,12 @@ class NinjaControllerTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaId))
-                .andExpect(jsonPath("$.nome").value("Naruto Hokage"))
+                .andExpect(jsonPath("$.name").value("Naruto Hokage"))
                 .andExpect(jsonPath("$.email")
                         .value("naruto.atualizado@example.com"))
-                .andExpect(jsonPath("$.idade").value(30))
+                .andExpect(jsonPath("$.age").value(30))
                 .andExpect(jsonPath("$.rank").value("S"))
-                .andExpect(jsonPath("$.missaoId").isEmpty());
+                .andExpect(jsonPath("$.missionId").isEmpty());
 
         // ASSERT - Confirmar persistência
         entityManager.flush();
@@ -367,12 +367,12 @@ class NinjaControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals("Naruto Hokage", ninjaAtualizado.getNome());
+        assertEquals("Naruto Hokage", ninjaAtualizado.getName());
         assertEquals(
                 "naruto.atualizado@example.com",
                 ninjaAtualizado.getEmail()
         );
-        assertEquals(30, ninjaAtualizado.getIdade());
+        assertEquals(30, ninjaAtualizado.getAge());
         assertEquals(Rank.S, ninjaAtualizado.getRank());
     }
 
@@ -448,12 +448,12 @@ class NinjaControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals("Sakura Haruno", ninjaSalvo.getNome());
+        assertEquals("Sakura Haruno", ninjaSalvo.getName());
         assertEquals(
                 "sakura.original@example.com",
                 ninjaSalvo.getEmail()
         );
-        assertEquals(18, ninjaSalvo.getIdade());
+        assertEquals(18, ninjaSalvo.getAge());
         assertEquals(Rank.B, ninjaSalvo.getRank());
     }
 
@@ -514,7 +514,7 @@ class NinjaControllerTest {
 
         assertEquals(
                 "Naruto Uzumaki",
-                ninjaNaoAtualizado.getNome()
+                ninjaNaoAtualizado.getName()
         );
 
         assertEquals(
@@ -522,7 +522,7 @@ class NinjaControllerTest {
                 ninjaNaoAtualizado.getEmail()
         );
 
-        assertEquals(19, ninjaNaoAtualizado.getIdade());
+        assertEquals(19, ninjaNaoAtualizado.getAge());
         assertEquals(Rank.B, ninjaNaoAtualizado.getRank());
 
         assertEquals(quantidadeAntes, ninjaRepository.count());
@@ -625,8 +625,8 @@ class NinjaControllerTest {
                 .andExpect(jsonPath("$.id").isNumber())
 
                 // Nome
-                .andExpect(jsonPath("$.nome").value("Minato Namikaze"))
-                .andExpect(jsonPath("$.nome").isString())
+                .andExpect(jsonPath("$.name").value("Minato Namikaze"))
+                .andExpect(jsonPath("$.name").isString())
 
                 // E-mail
                 .andExpect(jsonPath("$.email")
@@ -634,15 +634,15 @@ class NinjaControllerTest {
                 .andExpect(jsonPath("$.email").isString())
 
                 // Idade
-                .andExpect(jsonPath("$.idade").value(24))
-                .andExpect(jsonPath("$.idade").isNumber())
+                .andExpect(jsonPath("$.age").value(24))
+                .andExpect(jsonPath("$.age").isNumber())
 
                 // Rank
                 .andExpect(jsonPath("$.rank").value("S"))
                 .andExpect(jsonPath("$.rank").isString())
 
                 // Missão não vinculada
-                .andExpect(jsonPath("$.missaoId").value(
+                .andExpect(jsonPath("$.missionId").value(
                         org.hamcrest.Matchers.nullValue()
                 ));
     }
@@ -677,9 +677,9 @@ class NinjaControllerTest {
 
         NinjaModel ninja = new NinjaModel();
 
-        ninja.setNome(nome);
+        ninja.setName(nome);
         ninja.setEmail(email);
-        ninja.setIdade(idade);
+        ninja.setAge(idade);
         ninja.setRank(rank);
 
         return ninjaRepository.saveAndFlush(ninja);

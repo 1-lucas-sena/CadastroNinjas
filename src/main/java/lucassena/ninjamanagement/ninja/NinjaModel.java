@@ -21,17 +21,19 @@ public class NinjaModel {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String nome;
+    @Column(name = "nome")
+    private String name;
 
     @Column(unique = true)
     private String email;
 
-    private Integer idade;
+    @Column(name = "idade")
+    private Integer age;
 
     @Enumerated(EnumType.STRING)
     private Rank rank;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "missoes_id")
-    private MissionModel missoes;
+    private MissionModel mission;
 }

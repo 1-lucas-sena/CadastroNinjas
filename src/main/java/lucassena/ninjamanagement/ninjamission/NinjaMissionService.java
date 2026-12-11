@@ -39,28 +39,28 @@ public class NinjaMissionService {
     // =========================
 
     @Transactional
-    public NinjaResponseDTO atribuirMissao(
-            Long ninjaId, Long missaoId) {
+    public NinjaResponseDTO assignMission(
+            Long ninjaId, Long missionId) {
 
-        NinjaModel ninja = buscarNinja(ninjaId);
+        NinjaModel ninja = findNinjaById(ninjaId);
 
-        if (ninja.getMissoes() != null) {
+        if (ninja.getMission() != null) {
             throw new BusinessRuleException(
                     "Ninja já possui uma missão");
         }
 
-        MissionModel missao = buscarMissao(missaoId);
+        MissionModel mission = findMissionById(missionId);
 
-        validarMissaoParaReceberNinja(missao);
+        validateMissionForAssignment(mission);
 
-        ninja.setMissoes(missao);
+        ninja.setMission(mission);
 
-        NinjaModel ninjaSalvo =
+        NinjaModel savedNinja =
                 ninjaRepository.saveAndFlush(ninja);
 
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(mission);
 
-        return ninjaMapper.map(ninjaSalvo);
+        return ninjaMapper.map(savedNinja);
     }
 
     // =========================
@@ -68,22 +68,22 @@ public class NinjaMissionService {
     // =========================
 
     @Transactional
-    public NinjaResponseDTO removerMissao(Long ninjaId) {
+    public NinjaResponseDTO removeMission(Long ninjaId) {
 
-        NinjaModel ninja = buscarNinja(ninjaId);
+        NinjaModel ninja = findNinjaById(ninjaId);
 
-        if (ninja.getMissoes() == null) {
+        if (ninja.getMission() == null) {
             throw new BusinessRuleException(
                     "Ninja não possui uma missão");
         }
 
-        MissionModel missao = ninja.getMissoes();
+        MissionModel mission = ninja.getMission();
 
-        ninja.setMissoes(null);
+        ninja.setMission(null);
 
         ninjaRepository.saveAndFlush(ninja);
 
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(mission);
 
         return ninjaMapper.map(ninja);
     }
@@ -93,41 +93,41 @@ public class NinjaMissionService {
     // =========================
 
     @Transactional
-    public NinjaResponseDTO transferirMissao(
-            Long ninjaId, Long novaMissaoId) {
+    public NinjaResponseDTO transferMission(
+            Long ninjaId, Long newMissionId) {
 
-        NinjaModel ninja = buscarNinja(ninjaId);
+        NinjaModel ninja = findNinjaById(ninjaId);
 
-        if (ninja.getMissoes() == null) {
+        if (ninja.getMission() == null) {
             throw new BusinessRuleException(
                     "Ninja não possui uma missão");
         }
 
-        MissionModel missaoAtual = ninja.getMissoes();
-        MissionModel novaMissao = buscarMissao(novaMissaoId);
+        MissionModel currentMission = ninja.getMission();
+        MissionModel newMission = findMissionById(newMissionId);
 
-        if (missaoAtual.getId().equals(novaMissao.getId())) {
+        if (currentMission.getId().equals(newMission.getId())) {
             throw new BusinessRuleException(
                     "Ninja já está atribuído a esta missão");
         }
 
-        validarMissaoParaReceberNinja(novaMissao);
+        validateMissionForAssignment(newMission);
 
-        if (missaoAtual.getStatus() == MissionStatus.EM_ANDAMENTO
-                && missionStatusService.ninjaQualificadoParaMissao(
-                ninja, missaoAtual)
-                && !existeOutroNinjaQualificado(ninja, missaoAtual)) {
+        if (currentMission.getStatus() == MissionStatus.EM_ANDAMENTO
+                && missionStatusService.isNinjaQualifiedForMission(
+                ninja, currentMission)
+                && !hasAnotherQualifiedNinja(ninja, currentMission)) {
 
             throw new BusinessRuleException(
                     "Transferência não permitida: o ninja é o último qualificado da missão em andamento");
         }
 
-        ninja.setMissoes(novaMissao);
+        ninja.setMission(newMission);
 
         ninjaRepository.saveAndFlush(ninja);
 
-        missionStatusService.reavaliarStatus(missaoAtual);
-        missionStatusService.reavaliarStatus(novaMissao);
+        missionStatusService.reevaluateStatus(currentMission);
+        missionStatusService.reevaluateStatus(newMission);
 
         return ninjaMapper.map(ninja);
     }
@@ -137,17 +137,17 @@ public class NinjaMissionService {
     // =========================
 
     @Transactional
-    public void deletarNinja(Long id) {
+    public void deleteNinja(Long id) {
 
-        NinjaModel ninja = buscarNinja(id);
+        NinjaModel ninja = findNinjaById(id);
 
-        MissionModel missao = ninja.getMissoes();
+        MissionModel mission = ninja.getMission();
 
         ninjaRepository.delete(ninja);
         ninjaRepository.flush();
 
-        if (missao != null) {
-            missionStatusService.reavaliarStatus(missao);
+        if (mission != null) {
+            missionStatusService.reevaluateStatus(mission);
         }
     }
 
@@ -156,23 +156,23 @@ public class NinjaMissionService {
     // =========================
 
     @Transactional
-    public MissionResponseDTO inativarMissao(Long id) {
+    public MissionResponseDTO deactivateMission(Long id) {
 
-        MissionModel missao = buscarMissao(id);
+        MissionModel mission = findMissionById(id);
 
-        if (missao.getStatus() == MissionStatus.CONCLUIDA) {
+        if (mission.getStatus() == MissionStatus.CONCLUIDA) {
             throw new BusinessRuleException(
                     "Não é possível inativar uma missão concluída");
         }
 
-        missao.setStatus(MissionStatus.INATIVA);
+        mission.setStatus(MissionStatus.INATIVA);
 
-        removerTodosOsVinculos(missao.getId());
+        removeAllMissionAssignments(mission.getId());
 
-        MissionModel missaoSalva =
-                missionRepository.save(missao);
+        MissionModel savedMission =
+                missionRepository.save(mission);
 
-        return missionMapper.map(missaoSalva);
+        return missionMapper.map(savedMission);
     }
 
     // =========================
@@ -180,30 +180,30 @@ public class NinjaMissionService {
     // =========================
 
     @Transactional
-    public MissionResponseDTO concluirMissao(Long id) {
+    public MissionResponseDTO completeMission(Long id) {
 
-        MissionModel missao = buscarMissao(id);
+        MissionModel mission = findMissionById(id);
 
-        if (missao.getStatus() != MissionStatus.EM_ANDAMENTO) {
+        if (mission.getStatus() != MissionStatus.EM_ANDAMENTO) {
             throw new BusinessRuleException(
                     "Só é possível concluir uma missão em andamento");
         }
 
-        missao.setStatus(MissionStatus.CONCLUIDA);
+        mission.setStatus(MissionStatus.CONCLUIDA);
 
-        removerTodosOsVinculos(missao.getId());
+        removeAllMissionAssignments(mission.getId());
 
-        MissionModel missaoSalva =
-                missionRepository.save(missao);
+        MissionModel savedMission =
+                missionRepository.save(mission);
 
-        return missionMapper.map(missaoSalva);
+        return missionMapper.map(savedMission);
     }
 
     // =========================
     // MÉTODOS AUXILIARES
     // =========================
 
-    private NinjaModel buscarNinja(Long id) {
+    private NinjaModel findNinjaById(Long id) {
 
         return ninjaRepository.findById(id)
                 .orElseThrow(() ->
@@ -211,7 +211,7 @@ public class NinjaMissionService {
                                 "Ninja não encontrado"));
     }
 
-    private MissionModel buscarMissao(Long id) {
+    private MissionModel findMissionById(Long id) {
 
         return missionRepository.findById(id)
                 .orElseThrow(() ->
@@ -219,40 +219,40 @@ public class NinjaMissionService {
                                 "Missão não encontrada"));
     }
 
-    private void validarMissaoParaReceberNinja(
-            MissionModel missao) {
+    private void validateMissionForAssignment(
+            MissionModel mission) {
 
-        if (missao.getStatus() == MissionStatus.INATIVA) {
+        if (mission.getStatus() == MissionStatus.INATIVA) {
             throw new BusinessRuleException(
                     "Não é possível atribuir ninja a uma missão inativa");
         }
 
-        if (missao.getStatus() == MissionStatus.CONCLUIDA) {
+        if (mission.getStatus() == MissionStatus.CONCLUIDA) {
             throw new BusinessRuleException(
                     "Não é possível atribuir ninja a uma missão concluída");
         }
     }
 
-    private boolean existeOutroNinjaQualificado(
-            NinjaModel ninja, MissionModel missao) {
+    private boolean hasAnotherQualifiedNinja(
+            NinjaModel ninja, MissionModel mission) {
 
         List<NinjaModel> ninjas =
-                ninjaRepository.findByMissoes_Id(missao.getId());
+                ninjaRepository.findByMission_Id(mission.getId());
 
         return ninjas.stream()
                 .filter(n -> !n.getId().equals(ninja.getId()))
                 .anyMatch(n ->
-                        missionStatusService.ninjaQualificadoParaMissao(
-                                n, missao));
+                        missionStatusService.isNinjaQualifiedForMission(
+                                n, mission));
     }
 
-    private void removerTodosOsVinculos(Long missaoId) {
+    private void removeAllMissionAssignments(Long missionId) {
 
         List<NinjaModel> ninjas =
-                ninjaRepository.findByMissoes_Id(missaoId);
+                ninjaRepository.findByMission_Id(missionId);
 
         for (NinjaModel ninja : ninjas) {
-            ninja.setMissoes(null);
+            ninja.setMission(null);
         }
 
         ninjaRepository.saveAllAndFlush(ninjas);

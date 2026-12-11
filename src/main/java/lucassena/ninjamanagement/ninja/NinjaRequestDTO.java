@@ -15,7 +15,7 @@ public class NinjaRequestDTO {
     @NotBlank(message = "Nome é obrigatório")
     @Size(min = 3, max = 100,
             message = "Nome deve ter entre 3 e 100 caracteres")
-    private String nome;
+    private String name;
 
     @NotBlank(message = "Email é obrigatório")
     @Email(message = "Email deve ser válido")
@@ -23,7 +23,7 @@ public class NinjaRequestDTO {
 
     @NotNull(message = "Idade é obrigatória")
     @Positive(message = "Idade deve ser maior que zero")
-    private Integer idade;
+    private Integer age;
 
     @NotNull(message = "Rank é obrigatório")
     private Rank rank;

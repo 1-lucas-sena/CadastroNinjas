@@ -63,7 +63,7 @@ class NinjaServiceTest {
 
         // ACT
         Page<NinjaResponseDTO> resultado =
-                ninjaService.listarNinjas(pageable);
+                ninjaService.listNinjas(pageable);
 
         // ASSERT
         assertNotNull(resultado);
@@ -76,14 +76,14 @@ class NinjaServiceTest {
         assertTrue(resultado.getContent().stream()
                 .anyMatch(ninja ->
                         ninja.getId().equals(ninja1.getId())
-                                && ninja.getNome().equals("Naruto")
+                                && ninja.getName().equals("Naruto")
                                 && ninja.getRank() == Rank.A
                 ));
 
         assertTrue(resultado.getContent().stream()
                 .anyMatch(ninja ->
                         ninja.getId().equals(ninja2.getId())
-                                && ninja.getNome().equals("Sasuke")
+                                && ninja.getName().equals("Sasuke")
                                 && ninja.getRank() == Rank.S
                 ));
     }
@@ -102,7 +102,7 @@ class NinjaServiceTest {
 
         // ACT
         Page<NinjaResponseDTO> resultado =
-                ninjaService.listarNinjas(pageable);
+                ninjaService.listNinjas(pageable);
 
         // ASSERT
         assertNotNull(resultado);
@@ -128,17 +128,17 @@ class NinjaServiceTest {
         Long ninjaId = ninja.getId();
 
         // ACT
-        NinjaResponseDTO resultado = ninjaService.listarNinjasPorId(ninjaId);
+        NinjaResponseDTO resultado = ninjaService.getNinjaById(ninjaId);
 
         // ASSERT
         assertNotNull(resultado);
 
         assertEquals(ninjaId, resultado.getId());
-        assertEquals("Kakashi", resultado.getNome());
+        assertEquals("Kakashi", resultado.getName());
         assertEquals("kakashi.busca@example.com", resultado.getEmail());
-        assertEquals(30, resultado.getIdade());
+        assertEquals(30, resultado.getAge());
         assertEquals(Rank.A, resultado.getRank());
-        assertNull(resultado.getMissaoId());
+        assertNull(resultado.getMissionId());
     }
 
     @Test
@@ -155,7 +155,7 @@ class NinjaServiceTest {
         // ACT + ASSERT - Buscar ninja inexistente
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaService.listarNinjasPorId(ninjaIdInexistente)
+                () -> ninjaService.getNinjaById(ninjaIdInexistente)
         );
 
         assertEquals(
@@ -181,17 +181,17 @@ class NinjaServiceTest {
         long quantidadeAntes = ninjaRepository.count();
 
         // ACT - Cadastrar o ninja
-        NinjaResponseDTO resultado = ninjaService.criarNinja(dto);
+        NinjaResponseDTO resultado = ninjaService.createNinja(dto);
 
         // ASSERT - Verificar o retorno
         assertNotNull(resultado);
         assertNotNull(resultado.getId());
 
-        assertEquals("Naruto", resultado.getNome());
+        assertEquals("Naruto", resultado.getName());
         assertEquals("naruto.cadastro@example.com", resultado.getEmail());
-        assertEquals(17, resultado.getIdade());
+        assertEquals(17, resultado.getAge());
         assertEquals(Rank.A, resultado.getRank());
-        assertNull(resultado.getMissaoId());
+        assertNull(resultado.getMissionId());
 
         // Confirmar que um registro foi adicionado
         entityManager.flush();
@@ -204,9 +204,9 @@ class NinjaServiceTest {
                 .findById(resultado.getId())
                 .orElseThrow();
 
-        assertEquals("Naruto", ninjaSalvo.getNome());
+        assertEquals("Naruto", ninjaSalvo.getName());
         assertEquals("naruto.cadastro@example.com", ninjaSalvo.getEmail());
-        assertEquals(17, ninjaSalvo.getIdade());
+        assertEquals(17, ninjaSalvo.getAge());
         assertEquals(Rank.A, ninjaSalvo.getRank());
     }
 
@@ -222,7 +222,7 @@ class NinjaServiceTest {
         );
 
         // ACT
-        NinjaResponseDTO resultado = ninjaService.criarNinja(dto);
+        NinjaResponseDTO resultado = ninjaService.createNinja(dto);
 
         // ASSERT - Verificar o e-mail retornado
         assertEquals(
@@ -256,7 +256,7 @@ class NinjaServiceTest {
         );
 
         // ACT
-        NinjaResponseDTO resultado = ninjaService.criarNinja(dto);
+        NinjaResponseDTO resultado = ninjaService.createNinja(dto);
 
         // ASSERT - Verificar o e-mail normalizado
         assertEquals(
@@ -289,7 +289,7 @@ class NinjaServiceTest {
                 Rank.A
         );
 
-        ninjaService.criarNinja(primeiroDTO);
+        ninjaService.createNinja(primeiroDTO);
 
         long quantidadeAntes = ninjaRepository.count();
 
@@ -304,7 +304,7 @@ class NinjaServiceTest {
         // ACT + ASSERT - Tentar cadastrar
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaService.criarNinja(segundoDTO)
+                () -> ninjaService.createNinja(segundoDTO)
         );
 
         assertEquals(
@@ -338,7 +338,7 @@ class NinjaServiceTest {
         );
 
         NinjaResponseDTO primeiroNinja =
-                ninjaService.criarNinja(primeiroDTO);
+                ninjaService.createNinja(primeiroDTO);
 
         Long primeiroNinjaId = primeiroNinja.getId();
 
@@ -355,7 +355,7 @@ class NinjaServiceTest {
         // ACT + ASSERT - Tentar cadastrar segundo ninja
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaService.criarNinja(segundoDTO)
+                () -> ninjaService.createNinja(segundoDTO)
         );
 
         assertEquals(
@@ -377,14 +377,14 @@ class NinjaServiceTest {
                 .orElseThrow();
 
         // O primeiro cadastro permanece inalterado
-        assertEquals("Kakashi", ninjaOriginal.getNome());
+        assertEquals("Kakashi", ninjaOriginal.getName());
 
         assertEquals(
                 "kakashi.duplicado@example.com",
                 ninjaOriginal.getEmail()
         );
 
-        assertEquals(30, ninjaOriginal.getIdade());
+        assertEquals(30, ninjaOriginal.getAge());
         assertEquals(Rank.A, ninjaOriginal.getRank());
     }
 
@@ -410,13 +410,13 @@ class NinjaServiceTest {
 
         // ACT
         NinjaResponseDTO resultado =
-                ninjaService.atualizarNinja(ninjaId, dto);
+                ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT - Verificar retorno
         assertEquals(ninjaId, resultado.getId());
-        assertEquals("Naruto Uzumaki", resultado.getNome());
+        assertEquals("Naruto Uzumaki", resultado.getName());
         assertEquals("naruto.novo@example.com", resultado.getEmail());
-        assertEquals(18, resultado.getIdade());
+        assertEquals(18, resultado.getAge());
         assertEquals(Rank.A, resultado.getRank());
 
         // Confirmar persistência
@@ -427,9 +427,9 @@ class NinjaServiceTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals("Naruto Uzumaki", ninjaAtualizado.getNome());
+        assertEquals("Naruto Uzumaki", ninjaAtualizado.getName());
         assertEquals("naruto.novo@example.com", ninjaAtualizado.getEmail());
-        assertEquals(18, ninjaAtualizado.getIdade());
+        assertEquals(18, ninjaAtualizado.getAge());
         assertEquals(Rank.A, ninjaAtualizado.getRank());
     }
 
@@ -456,7 +456,7 @@ class NinjaServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaService.atualizarNinja(ninjaIdInexistente, dto)
+                () -> ninjaService.updateNinja(ninjaIdInexistente, dto)
         );
 
         assertEquals("Ninja não encontrado", excecao.getMessage());
@@ -490,11 +490,11 @@ class NinjaServiceTest {
 
         // ACT
         NinjaResponseDTO resultado =
-                ninjaService.atualizarNinja(ninjaId, dto);
+                ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT
         assertEquals(ninjaId, resultado.getId());
-        assertEquals("Sasuke Uchiha", resultado.getNome());
+        assertEquals("Sasuke Uchiha", resultado.getName());
         assertEquals("sasuke.proprio@example.com", resultado.getEmail());
 
         entityManager.flush();
@@ -504,9 +504,9 @@ class NinjaServiceTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals("Sasuke Uchiha", ninjaAtualizado.getNome());
+        assertEquals("Sasuke Uchiha", ninjaAtualizado.getName());
         assertEquals("sasuke.proprio@example.com", ninjaAtualizado.getEmail());
-        assertEquals(19, ninjaAtualizado.getIdade());
+        assertEquals(19, ninjaAtualizado.getAge());
         assertEquals(Rank.A, ninjaAtualizado.getRank());
     }
 
@@ -540,7 +540,7 @@ class NinjaServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaService.atualizarNinja(ninja2Id, dto)
+                () -> ninjaService.updateNinja(ninja2Id, dto)
         );
 
         assertEquals("Email já cadastrado", excecao.getMessage());
@@ -552,9 +552,9 @@ class NinjaServiceTest {
                 .findById(ninja2Id)
                 .orElseThrow();
 
-        assertEquals("Sasuke", ninjaAtualizado.getNome());
+        assertEquals("Sasuke", ninjaAtualizado.getName());
         assertEquals("sasuke.unico@example.com", ninjaAtualizado.getEmail());
-        assertEquals(18, ninjaAtualizado.getIdade());
+        assertEquals(18, ninjaAtualizado.getAge());
         assertEquals(Rank.B, ninjaAtualizado.getRank());
     }
 
@@ -580,7 +580,7 @@ class NinjaServiceTest {
 
         // ACT
         NinjaResponseDTO resultado =
-                ninjaService.atualizarNinja(ninjaId, dto);
+                ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT
         assertEquals(
@@ -600,7 +600,7 @@ class NinjaServiceTest {
                 ninjaAtualizado.getEmail()
         );
 
-        assertEquals("Sakura Haruno", ninjaAtualizado.getNome());
+        assertEquals("Sakura Haruno", ninjaAtualizado.getName());
     }
 
     @Test
@@ -636,7 +636,7 @@ class NinjaServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaService.atualizarNinja(ninja2Id, dto)
+                () -> ninjaService.updateNinja(ninja2Id, dto)
         );
 
         assertEquals("Email já cadastrado", excecao.getMessage());
@@ -653,15 +653,15 @@ class NinjaServiceTest {
                 .orElseThrow();
 
         // Primeiro ninja permanece intacto
-        assertEquals("Kakashi", primeiroNinja.getNome());
+        assertEquals("Kakashi", primeiroNinja.getName());
         assertEquals("kakashi.original@example.com", primeiroNinja.getEmail());
-        assertEquals(30, primeiroNinja.getIdade());
+        assertEquals(30, primeiroNinja.getAge());
         assertEquals(Rank.A, primeiroNinja.getRank());
 
         // Segundo ninja também permanece intacto
-        assertEquals("Obito", segundoNinja.getNome());
+        assertEquals("Obito", segundoNinja.getName());
         assertEquals("obito.original@example.com", segundoNinja.getEmail());
-        assertEquals(31, segundoNinja.getIdade());
+        assertEquals(31, segundoNinja.getAge());
         assertEquals(Rank.B, segundoNinja.getRank());
 
         assertEquals(quantidadeAntes, ninjaRepository.count());
@@ -688,7 +688,7 @@ class NinjaServiceTest {
         Long ninjaId = ninja.getId();
         Long missaoId = missao.getId();
 
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         assertEquals(
@@ -705,7 +705,7 @@ class NinjaServiceTest {
         );
 
         // ACT
-        ninjaService.atualizarNinja(ninjaId, dto);
+        ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT - Reconsultar o banco
         entityManager.flush();
@@ -726,8 +726,8 @@ class NinjaServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMissoes());
-        assertEquals(missaoId, ninjaAtualizado.getMissoes().getId());
+        assertNotNull(ninjaAtualizado.getMission());
+        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
     }
 
     @Test
@@ -750,7 +750,7 @@ class NinjaServiceTest {
         Long ninjaId = ninja.getId();
         Long missaoId = missao.getId();
 
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         assertEquals(
@@ -766,7 +766,7 @@ class NinjaServiceTest {
         );
 
         // ACT
-        ninjaService.atualizarNinja(ninjaId, dto);
+        ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT
         entityManager.flush();
@@ -788,8 +788,8 @@ class NinjaServiceTest {
         );
 
         // O ninja permanece vinculado, mesmo não qualificado
-        assertNotNull(ninjaAtualizado.getMissoes());
-        assertEquals(missaoId, ninjaAtualizado.getMissoes().getId());
+        assertNotNull(ninjaAtualizado.getMission());
+        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
     }
 
     @Test
@@ -812,7 +812,7 @@ class NinjaServiceTest {
         Long ninjaId = ninja.getId();
         Long missaoId = missao.getId();
 
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         NinjaRequestDTO dto = new NinjaRequestDTO(
@@ -824,14 +824,14 @@ class NinjaServiceTest {
 
         // ACT
         NinjaResponseDTO resultado =
-                ninjaService.atualizarNinja(ninjaId, dto);
+                ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT - Verificar retorno
         assertEquals(ninjaId, resultado.getId());
-        assertEquals("Kakashi Hatake", resultado.getNome());
+        assertEquals("Kakashi Hatake", resultado.getName());
         assertEquals("kakashi.novo.missao@example.com", resultado.getEmail());
         assertEquals(Rank.A, resultado.getRank());
-        assertEquals(missaoId, resultado.getMissaoId());
+        assertEquals(missaoId, resultado.getMissionId());
 
         // Verificar dados persistidos
         entityManager.flush();
@@ -845,13 +845,13 @@ class NinjaServiceTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertEquals("Kakashi Hatake", ninjaAtualizado.getNome());
+        assertEquals("Kakashi Hatake", ninjaAtualizado.getName());
         assertEquals("kakashi.novo.missao@example.com", ninjaAtualizado.getEmail());
-        assertEquals(31, ninjaAtualizado.getIdade());
+        assertEquals(31, ninjaAtualizado.getAge());
         assertEquals(Rank.A, ninjaAtualizado.getRank());
 
-        assertNotNull(ninjaAtualizado.getMissoes());
-        assertEquals(missaoId, ninjaAtualizado.getMissoes().getId());
+        assertNotNull(ninjaAtualizado.getMission());
+        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -871,9 +871,9 @@ class NinjaServiceTest {
             Rank rank) {
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome(nome);
+        ninja.setName(nome);
         ninja.setEmail(email);
-        ninja.setIdade(idade);
+        ninja.setAge(idade);
         ninja.setRank(rank);
 
         return ninjaRepository.saveAndFlush(ninja);

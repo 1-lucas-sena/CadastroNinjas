@@ -53,9 +53,9 @@ class NinjaMissionControllerTest {
             Rank rank) {
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome(nome);
+        ninja.setName(nome);
         ninja.setEmail(email);
-        ninja.setIdade(idade);
+        ninja.setAge(idade);
         ninja.setRank(rank);
 
         return ninjaRepository.saveAndFlush(ninja);
@@ -108,9 +108,9 @@ class NinjaMissionControllerTest {
                         MediaType.APPLICATION_JSON
                 ))
                 .andExpect(jsonPath("$.id").value(ninjaId))
-                .andExpect(jsonPath("$.nome").value("Naruto Uzumaki"))
+                .andExpect(jsonPath("$.name").value("Naruto Uzumaki"))
                 .andExpect(jsonPath("$.rank").value("A"))
-                .andExpect(jsonPath("$.missaoId").value(missaoId));
+                .andExpect(jsonPath("$.missionId").value(missaoId));
 
         // ASSERT - Confirmar alterações persistidas
         entityManager.flush();
@@ -124,11 +124,11 @@ class NinjaMissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -167,7 +167,7 @@ class NinjaMissionControllerTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaId))
-                .andExpect(jsonPath("$.missaoId").value(missaoId));
+                .andExpect(jsonPath("$.missionId").value(missaoId));
 
         // ASSERT - Verificar persistência
         entityManager.flush();
@@ -181,10 +181,10 @@ class NinjaMissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
         assertEquals(
                 missaoId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -216,7 +216,7 @@ class NinjaMissionControllerTest {
                 MissionStatus.DISPONIVEL
         );
 
-        ninja.setMissoes(missaoAtual);
+        ninja.setMission(missaoAtual);
         ninjaRepository.saveAndFlush(ninja);
 
         Long ninjaId = ninja.getId();
@@ -244,10 +244,10 @@ class NinjaMissionControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertNotNull(ninjaSalvo.getMissoes());
+        assertNotNull(ninjaSalvo.getMission());
         assertEquals(
                 missaoAtualId,
-                ninjaSalvo.getMissoes().getId()
+                ninjaSalvo.getMission().getId()
         );
 
         assertEquals(
@@ -347,7 +347,7 @@ class NinjaMissionControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertNull(ninjaSalvo.getMissoes());
+        assertNull(ninjaSalvo.getMission());
 
         assertFalse(
                 missionRepository.existsById(missaoIdInexistente)
@@ -408,7 +408,7 @@ class NinjaMissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertNull(ninjaSalvo.getMissoes());
+        assertNull(ninjaSalvo.getMission());
         assertEquals(statusInicial, missaoSalva.getStatus());
     }
 
@@ -430,7 +430,7 @@ class NinjaMissionControllerTest {
                 Rank.D
         );
 
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         Long ninjaId = ninja.getId();
@@ -440,8 +440,8 @@ class NinjaMissionControllerTest {
         mockMvc.perform(delete("/ninjas/{ninjaId}/missao", ninjaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaId))
-                .andExpect(jsonPath("$.nome").value("Konohamaru Sarutobi"))
-                .andExpect(jsonPath("$.missaoId").value(
+                .andExpect(jsonPath("$.name").value("Konohamaru Sarutobi"))
+                .andExpect(jsonPath("$.missionId").value(
                         org.hamcrest.Matchers.nullValue()
                 ));
 
@@ -457,7 +457,7 @@ class NinjaMissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertNull(ninjaAtualizado.getMissoes());
+        assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 MissionStatus.DISPONIVEL,
@@ -482,7 +482,7 @@ class NinjaMissionControllerTest {
                 Rank.A
         );
 
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         Long ninjaId = ninja.getId();
@@ -492,7 +492,7 @@ class NinjaMissionControllerTest {
         mockMvc.perform(delete("/ninjas/{ninjaId}/missao", ninjaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaId))
-                .andExpect(jsonPath("$.missaoId").value(
+                .andExpect(jsonPath("$.missionId").value(
                         org.hamcrest.Matchers.nullValue()
                 ));
 
@@ -508,7 +508,7 @@ class NinjaMissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertNull(ninjaAtualizado.getMissoes());
+        assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 MissionStatus.DISPONIVEL,
@@ -540,8 +540,8 @@ class NinjaMissionControllerTest {
                 Rank.S
         );
 
-        ninjaRemovido.setMissoes(missao);
-        ninjaRestante.setMissoes(missao);
+        ninjaRemovido.setMission(missao);
+        ninjaRestante.setMission(missao);
 
         ninjaRepository.saveAndFlush(ninjaRemovido);
         ninjaRepository.saveAndFlush(ninjaRestante);
@@ -556,7 +556,7 @@ class NinjaMissionControllerTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaRemovidoId))
-                .andExpect(jsonPath("$.missaoId").value(
+                .andExpect(jsonPath("$.missionId").value(
                         org.hamcrest.Matchers.nullValue()
                 ));
 
@@ -576,12 +576,12 @@ class NinjaMissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertNull(ninjaSemMissao.getMissoes());
+        assertNull(ninjaSemMissao.getMission());
 
-        assertNotNull(ninjaComMissao.getMissoes());
+        assertNotNull(ninjaComMissao.getMission());
         assertEquals(
                 missaoId,
-                ninjaComMissao.getMissoes().getId()
+                ninjaComMissao.getMission().getId()
         );
 
         assertEquals(
@@ -603,7 +603,7 @@ class NinjaMissionControllerTest {
 
         Long ninjaId = ninja.getId();
 
-        assertNull(ninja.getMissoes());
+        assertNull(ninja.getMission());
 
         // ACT + ASSERT
         mockMvc.perform(delete("/ninjas/{ninjaId}/missao", ninjaId))
@@ -620,8 +620,8 @@ class NinjaMissionControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertNull(ninjaSalvo.getMissoes());
-        assertEquals("Sakura Haruno", ninjaSalvo.getNome());
+        assertNull(ninjaSalvo.getMission());
+        assertEquals("Sakura Haruno", ninjaSalvo.getName());
     }
 
     @Test
@@ -684,7 +684,7 @@ class NinjaMissionControllerTest {
                 Rank.A
         );
 
-        ninja.setMissoes(missaoOrigem);
+        ninja.setMission(missaoOrigem);
         ninjaRepository.saveAndFlush(ninja);
 
         Long ninjaId = ninja.getId();
@@ -701,7 +701,7 @@ class NinjaMissionControllerTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaId))
-                .andExpect(jsonPath("$.missaoId").value(destinoId));
+                .andExpect(jsonPath("$.missionId").value(destinoId));
 
         // ASSERT - Verificar persistência
         entityManager.flush();
@@ -721,7 +721,7 @@ class NinjaMissionControllerTest {
 
         assertEquals(
                 destinoId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -765,8 +765,8 @@ class NinjaMissionControllerTest {
                 Rank.S
         );
 
-        ninjaTransferido.setMissoes(origem);
-        ninjaRestante.setMissoes(origem);
+        ninjaTransferido.setMission(origem);
+        ninjaRestante.setMission(origem);
 
         ninjaRepository.saveAndFlush(ninjaTransferido);
         ninjaRepository.saveAndFlush(ninjaRestante);
@@ -786,7 +786,7 @@ class NinjaMissionControllerTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaId))
-                .andExpect(jsonPath("$.missaoId").value(destinoId));
+                .andExpect(jsonPath("$.missionId").value(destinoId));
 
         // ASSERT
         entityManager.flush();
@@ -800,8 +800,8 @@ class NinjaMissionControllerTest {
                 .findById(ninjaRestanteId)
                 .orElseThrow();
 
-        assertEquals(destinoId, transferido.getMissoes().getId());
-        assertEquals(origemId, restante.getMissoes().getId());
+        assertEquals(destinoId, transferido.getMission().getId());
+        assertEquals(origemId, restante.getMission().getId());
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -841,7 +841,7 @@ class NinjaMissionControllerTest {
                 Rank.A
         );
 
-        ninja.setMissoes(origem);
+        ninja.setMission(origem);
         ninjaRepository.saveAndFlush(ninja);
 
         Long ninjaId = ninja.getId();
@@ -870,7 +870,7 @@ class NinjaMissionControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals(origemId, ninjaSalvo.getMissoes().getId());
+        assertEquals(origemId, ninjaSalvo.getMission().getId());
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -927,7 +927,7 @@ class NinjaMissionControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertNull(ninjaSalvo.getMissoes());
+        assertNull(ninjaSalvo.getMission());
     }
 
     @Test
@@ -947,7 +947,7 @@ class NinjaMissionControllerTest {
                 Rank.A
         );
 
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         Long ninjaId = ninja.getId();
@@ -973,7 +973,7 @@ class NinjaMissionControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals(missaoId, ninjaSalvo.getMissoes().getId());
+        assertEquals(missaoId, ninjaSalvo.getMission().getId());
     }
 
     @ParameterizedTest
@@ -1003,7 +1003,7 @@ class NinjaMissionControllerTest {
                 Rank.A
         );
 
-        ninja.setMissoes(origem);
+        ninja.setMission(origem);
         ninjaRepository.saveAndFlush(ninja);
 
         Long ninjaId = ninja.getId();
@@ -1034,7 +1034,7 @@ class NinjaMissionControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals(origemId, ninjaSalvo.getMissoes().getId());
+        assertEquals(origemId, ninjaSalvo.getMission().getId());
 
         assertEquals(
                 statusDestino,
@@ -1095,7 +1095,7 @@ class NinjaMissionControllerTest {
                 Rank.A
         );
 
-        ninja.setMissoes(origem);
+        ninja.setMission(origem);
         ninjaRepository.saveAndFlush(ninja);
 
         Long ninjaId = ninja.getId();
@@ -1129,7 +1129,7 @@ class NinjaMissionControllerTest {
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals(origemId, ninjaSalvo.getMissoes().getId());
+        assertEquals(origemId, ninjaSalvo.getMission().getId());
     }
 
     @Test
@@ -1187,8 +1187,8 @@ class NinjaMissionControllerTest {
                 Rank.S
         );
 
-        ninja1.setMissoes(missao);
-        ninja2.setMissoes(missao);
+        ninja1.setMission(missao);
+        ninja2.setMission(missao);
 
         ninjaRepository.saveAndFlush(ninja1);
         ninjaRepository.saveAndFlush(ninja2);
@@ -1217,10 +1217,10 @@ class NinjaMissionControllerTest {
                 .findById(ninja2Id).orElseThrow();
 
         assertEquals(MissionStatus.INATIVA, missaoSalva.getStatus());
-        assertNull(ninja1Salvo.getMissoes());
-        assertNull(ninja2Salvo.getMissoes());
+        assertNull(ninja1Salvo.getMission());
+        assertNull(ninja2Salvo.getMission());
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -1235,7 +1235,7 @@ class NinjaMissionControllerTest {
 
         Long missaoId = missao.getId();
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
 
         // ACT + ASSERT
         mockMvc.perform(patch("/missoes/{id}/inativar", missaoId))
@@ -1253,7 +1253,7 @@ class NinjaMissionControllerTest {
                         .getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -1332,7 +1332,7 @@ class NinjaMissionControllerTest {
                 Rank.A
         );
 
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         Long missaoId = missao.getId();
@@ -1363,7 +1363,7 @@ class NinjaMissionControllerTest {
                 missaoSalva.getStatus()
         );
 
-        assertNull(ninjaSalvo.getMissoes());
+        assertNull(ninjaSalvo.getMission());
     }
 
     @Test
@@ -1397,9 +1397,9 @@ class NinjaMissionControllerTest {
                 Rank.D
         );
 
-        ninja1.setMissoes(missao);
-        ninja2.setMissoes(missao);
-        ninja3.setMissoes(missao);
+        ninja1.setMission(missao);
+        ninja2.setMission(missao);
+        ninja3.setMission(missao);
 
         ninjaRepository.saveAllAndFlush(
                 List.of(ninja1, ninja2, ninja3)
@@ -1427,16 +1427,16 @@ class NinjaMissionControllerTest {
         );
 
         assertNull(ninjaRepository.findById(ninja1Id)
-                .orElseThrow().getMissoes());
+                .orElseThrow().getMission());
 
         assertNull(ninjaRepository.findById(ninja2Id)
-                .orElseThrow().getMissoes());
+                .orElseThrow().getMission());
 
         assertNull(ninjaRepository.findById(ninja3Id)
-                .orElseThrow().getMissoes());
+                .orElseThrow().getMission());
 
         assertFalse(
-                ninjaRepository.existsByMissoes_Id(missaoId)
+                ninjaRepository.existsByMission_Id(missaoId)
         );
     }
 
@@ -1533,7 +1533,7 @@ class NinjaMissionControllerTest {
                 Rank.S
         );
 
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         Long missaoId = missao.getId();
@@ -1564,7 +1564,7 @@ class NinjaMissionControllerTest {
         assertEquals(MissionStatus.CONCLUIDA, missaoSalva.getStatus());
 
         assertFalse(
-                ninjaRepository.existsByMissoes_Id(missaoId)
+                ninjaRepository.existsByMission_Id(missaoId)
         );
     }
 

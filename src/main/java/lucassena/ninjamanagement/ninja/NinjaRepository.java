@@ -8,9 +8,9 @@ import java.util.List;
 public interface NinjaRepository
         extends JpaRepository<NinjaModel, Long> {
 
-    List<NinjaModel> findByMissoes_Id(Long missaoId);
+    List<NinjaModel> findByMission_Id(Long missaoId);
 
-    boolean existsByMissoes_Id(Long missaoId);
+    boolean existsByMission_Id(Long missaoId);
 
     boolean existsByEmail(String email);
 

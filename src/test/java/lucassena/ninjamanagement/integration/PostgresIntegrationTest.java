@@ -98,9 +98,9 @@ class PostgresIntegrationTest {
 
         String corpo = """
             {
-                "nome": "Ninja Concorrente",
+                "name": "Ninja Concorrente",
                 "email": "%s",
-                "idade": 20,
+                "age": 20,
                 "rank": "A"
             }
             """.formatted(email);

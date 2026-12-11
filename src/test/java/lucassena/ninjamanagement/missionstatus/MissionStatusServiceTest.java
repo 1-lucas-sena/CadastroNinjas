@@ -48,7 +48,7 @@ class MissionStatusServiceTest {
 
         // ACT - Verificar a qualificação
         boolean qualificado = missionStatusService
-                .ninjaQualificadoParaMissao(ninja, missao);
+                .isNinjaQualifiedForMission(ninja, missao);
 
         // ASSERT - Ninja deve ser qualificado
         assertTrue(qualificado);
@@ -67,7 +67,7 @@ class MissionStatusServiceTest {
 
         // ACT - Verificar a qualificação
         boolean qualificado = missionStatusService
-                .ninjaQualificadoParaMissao(ninja, missao);
+                .isNinjaQualifiedForMission(ninja, missao);
 
         // ASSERT - Rank igual também é suficiente
         assertTrue(qualificado);
@@ -86,7 +86,7 @@ class MissionStatusServiceTest {
 
         // ACT - Verificar a qualificação
         boolean qualificado = missionStatusService
-                .ninjaQualificadoParaMissao(ninja, missao);
+                .isNinjaQualifiedForMission(ninja, missao);
 
         // ASSERT - Ninja não possui rank suficiente
         assertFalse(qualificado);
@@ -111,11 +111,11 @@ class MissionStatusServiceTest {
         Long missaoId = missao.getId();
 
         // Vincular ninja diretamente à missão
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         // ACT - Reavaliar status
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(missao);
 
         // ASSERT - Consultar novamente o banco
         entityManager.flush();
@@ -130,7 +130,7 @@ class MissionStatusServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertTrue(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -152,11 +152,11 @@ class MissionStatusServiceTest {
         Long missaoId = missao.getId();
 
         // Vincular ninja não qualificado
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         // ACT
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(missao);
 
         // ASSERT
         entityManager.flush();
@@ -172,7 +172,7 @@ class MissionStatusServiceTest {
         );
 
         // O ninja continua vinculado, mesmo sem qualificação
-        assertTrue(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -188,10 +188,10 @@ class MissionStatusServiceTest {
         Long missaoId = missao.getId();
 
         // Confirmar que não existem ninjas vinculados
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
 
         // ACT - Reavaliar o status
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(missao);
 
         // ASSERT
         entityManager.flush();
@@ -206,7 +206,7 @@ class MissionStatusServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -228,11 +228,11 @@ class MissionStatusServiceTest {
         Long missaoId = missao.getId();
 
         // Criar vínculo diretamente para testar a proteção do status
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         // ACT - Tentar reavaliar missão inativa
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(missao);
 
         // ASSERT - Reconsultar o banco
         entityManager.flush();
@@ -247,7 +247,7 @@ class MissionStatusServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertTrue(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -269,11 +269,11 @@ class MissionStatusServiceTest {
         Long missaoId = missao.getId();
 
         // Criar vínculo diretamente para testar a proteção
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         // ACT
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(missao);
 
         // ASSERT
         entityManager.flush();
@@ -288,7 +288,7 @@ class MissionStatusServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertTrue(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -322,16 +322,16 @@ class MissionStatusServiceTest {
         Long missaoId = missao.getId();
 
         // Vincular os três ninjas
-        ninja1.setMissoes(missao);
-        ninja2.setMissoes(missao);
-        ninja3.setMissoes(missao);
+        ninja1.setMission(missao);
+        ninja2.setMission(missao);
+        ninja3.setMission(missao);
 
         ninjaRepository.saveAndFlush(ninja1);
         ninjaRepository.saveAndFlush(ninja2);
         ninjaRepository.saveAndFlush(ninja3);
 
         // ACT - Reavaliar o status
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(missao);
 
         // ASSERT - Consultar novamente o banco
         entityManager.flush();
@@ -348,7 +348,7 @@ class MissionStatusServiceTest {
 
         assertEquals(
                 3,
-                ninjaRepository.findByMissoes_Id(missaoId).size()
+                ninjaRepository.findByMission_Id(missaoId).size()
         );
     }
 
@@ -365,7 +365,7 @@ class MissionStatusServiceTest {
         // ACT + ASSERT - Verificar exigência de transação
         assertThrows(
                 IllegalTransactionStateException.class,
-                () -> missionStatusService.reavaliarStatus(missao)
+                () -> missionStatusService.reevaluateStatus(missao)
         );
 
         // O status não deve ter sido alterado
@@ -395,7 +395,7 @@ class MissionStatusServiceTest {
         Long ninjaId = ninja.getId();
 
         // Vincular ninja à missão
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
         ninjaRepository.saveAndFlush(ninja);
 
         // Confirmar a situação inicial
@@ -405,7 +405,7 @@ class MissionStatusServiceTest {
         );
 
         // ACT - Reavaliar status
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(missao);
 
         // ASSERT - Consultar novamente o banco
         entityManager.flush();
@@ -426,11 +426,11 @@ class MissionStatusServiceTest {
         );
 
         // Ninja continua vinculado
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
     }
 
@@ -461,8 +461,8 @@ class MissionStatusServiceTest {
         Long ninja2Id = ninja2.getId();
 
         // Vincular os ninjas não qualificados
-        ninja1.setMissoes(missao);
-        ninja2.setMissoes(missao);
+        ninja1.setMission(missao);
+        ninja2.setMission(missao);
 
         ninjaRepository.saveAndFlush(ninja1);
         ninjaRepository.saveAndFlush(ninja2);
@@ -475,11 +475,11 @@ class MissionStatusServiceTest {
 
         assertEquals(
                 2,
-                ninjaRepository.findByMissoes_Id(missaoId).size()
+                ninjaRepository.findByMission_Id(missaoId).size()
         );
 
         // ACT - Reavaliar status
-        missionStatusService.reavaliarStatus(missao);
+        missionStatusService.reevaluateStatus(missao);
 
         // ASSERT - Consultar novamente o banco
         entityManager.flush();
@@ -504,23 +504,23 @@ class MissionStatusServiceTest {
         );
 
         // Ambos os ninjas continuam vinculados
-        assertNotNull(ninja1Atualizado.getMissoes());
-        assertNotNull(ninja2Atualizado.getMissoes());
+        assertNotNull(ninja1Atualizado.getMission());
+        assertNotNull(ninja2Atualizado.getMission());
 
         assertEquals(
                 missaoId,
-                ninja1Atualizado.getMissoes().getId()
+                ninja1Atualizado.getMission().getId()
         );
 
         assertEquals(
                 missaoId,
-                ninja2Atualizado.getMissoes().getId()
+                ninja2Atualizado.getMission().getId()
         );
 
         // Os dois vínculos permanecem no banco
         assertEquals(
                 2,
-                ninjaRepository.findByMissoes_Id(missaoId).size()
+                ninjaRepository.findByMission_Id(missaoId).size()
         );
     }
 
@@ -543,9 +543,9 @@ class MissionStatusServiceTest {
             Rank rank) {
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome(nome);
+        ninja.setName(nome);
         ninja.setEmail(email);
-        ninja.setIdade(25);
+        ninja.setAge(25);
         ninja.setRank(rank);
 
         return ninjaRepository.saveAndFlush(ninja);

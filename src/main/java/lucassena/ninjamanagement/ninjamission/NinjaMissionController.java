@@ -52,14 +52,14 @@ public class NinjaMissionController {
             )
     })
     @PatchMapping("/ninjas/{ninjaId}/missoes/{missaoId}")
-    public ResponseEntity<NinjaResponseDTO> atribuirMissao(
+    public ResponseEntity<NinjaResponseDTO> assignMission(
             @PathVariable Long ninjaId,
-            @PathVariable Long missaoId) {
+            @PathVariable("missaoId") Long missionId) {
 
-        NinjaResponseDTO ninjaAtualizado =
-                ninjaMissionService.atribuirMissao(ninjaId, missaoId);
+        NinjaResponseDTO updatedNinja =
+                ninjaMissionService.assignMission(ninjaId, missionId);
 
-        return ResponseEntity.ok(ninjaAtualizado);
+        return ResponseEntity.ok(updatedNinja);
     }
 
     // =========================
@@ -87,13 +87,13 @@ public class NinjaMissionController {
             )
     })
     @DeleteMapping("/ninjas/{ninjaId}/missao")
-    public ResponseEntity<NinjaResponseDTO> removerMissao(
+    public ResponseEntity<NinjaResponseDTO> removeMission(
             @PathVariable Long ninjaId) {
 
-        NinjaResponseDTO ninjaAtualizado =
-                ninjaMissionService.removerMissao(ninjaId);
+        NinjaResponseDTO updatedNinja =
+                ninjaMissionService.removeMission(ninjaId);
 
-        return ResponseEntity.ok(ninjaAtualizado);
+        return ResponseEntity.ok(updatedNinja);
     }
 
     // =========================
@@ -121,15 +121,15 @@ public class NinjaMissionController {
             )
     })
     @PatchMapping("/ninjas/{ninjaId}/transferencias/{novaMissaoId}")
-    public ResponseEntity<NinjaResponseDTO> transferirMissao(
+    public ResponseEntity<NinjaResponseDTO> transferMission(
             @PathVariable Long ninjaId,
-            @PathVariable Long novaMissaoId) {
+            @PathVariable("novaMissaoId") Long newMissionId) {
 
-        NinjaResponseDTO ninjaAtualizado =
-                ninjaMissionService.transferirMissao(
-                        ninjaId, novaMissaoId);
+        NinjaResponseDTO updatedNinja =
+                ninjaMissionService.transferMission(
+                        ninjaId, newMissionId);
 
-        return ResponseEntity.ok(ninjaAtualizado);
+        return ResponseEntity.ok(updatedNinja);
     }
 
     // =========================
@@ -157,13 +157,13 @@ public class NinjaMissionController {
             )
     })
     @PatchMapping("/missoes/{id}/inativar")
-    public ResponseEntity<MissionResponseDTO> inativarMissao(
+    public ResponseEntity<MissionResponseDTO> deactivateMission(
             @PathVariable Long id) {
 
-        MissionResponseDTO missaoInativada =
-                ninjaMissionService.inativarMissao(id);
+        MissionResponseDTO deactivatedMission =
+                ninjaMissionService.deactivateMission(id);
 
-        return ResponseEntity.ok(missaoInativada);
+        return ResponseEntity.ok(deactivatedMission);
     }
 
     // =========================
@@ -191,13 +191,12 @@ public class NinjaMissionController {
             )
     })
     @PatchMapping("/missoes/{id}/concluir")
-    public ResponseEntity<MissionResponseDTO> concluirMissao(
+    public ResponseEntity<MissionResponseDTO> completeMission(
             @PathVariable Long id) {
 
-        MissionResponseDTO missaoConcluida =
-                ninjaMissionService.concluirMissao(id);
+        MissionResponseDTO completedMission =
+                ninjaMissionService.completeMission(id);
 
-        return ResponseEntity.ok(missaoConcluida);
+        return ResponseEntity.ok(completedMission);
     }
-
 }

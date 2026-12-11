@@ -49,9 +49,9 @@ class GlobalExceptionHandlerTest {
             Rank rank) {
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome(nome);
+        ninja.setName(nome);
         ninja.setEmail(email);
-        ninja.setIdade(idade);
+        ninja.setAge(idade);
         ninja.setRank(rank);
 
         return ninjaRepository.saveAndFlush(ninja);
@@ -96,9 +96,9 @@ class GlobalExceptionHandlerTest {
 
         String json = """
             {
-                "nome": "Outro Naruto",
+                "name": "Outro Naruto",
                 "email": "NARUTO.HANDLER@example.com",
-                "idade": 20,
+                "age": 20,
                 "rank": "B"
             }
             """;
@@ -160,10 +160,10 @@ class GlobalExceptionHandlerTest {
                         .value("Erro de validação"))
 
                 // Campos inválidos
-                .andExpect(jsonPath("$.errors.nome").exists())
+                .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.email")
                         .value("Email deve ser válido"))
-                .andExpect(jsonPath("$.errors.idade").exists())
+                .andExpect(jsonPath("$.errors.age").exists())
                 .andExpect(jsonPath("$.errors.rank").exists());
 
         // ASSERT - Nenhum ninja deve ser criado
@@ -295,9 +295,9 @@ class GlobalExceptionHandlerTest {
         // ARRANGE
         String json = """
             {
-                "nome": "Naruto Uzumaki",
+                "name": "Naruto Uzumaki",
                 "email": "naruto.tipo.invalido@example.com",
-                "idade": "vinte",
+                "age": "vinte",
                 "rank": "A"
             }
             """;

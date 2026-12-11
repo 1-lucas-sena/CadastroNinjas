@@ -30,12 +30,12 @@ public class MissionStatusService {
     // QUALIFICAÇÃO
     // =========================
 
-    public boolean ninjaQualificadoParaMissao(
+    public boolean isNinjaQualifiedForMission(
             NinjaModel ninja,
-            MissionModel missao) {
+            MissionModel mission) {
 
         return ninja.getRank()
-                .eMaiorOuIgual(missao.getRank());
+                .eMaiorOuIgual(mission.getRank());
     }
 
     // =========================
@@ -43,26 +43,26 @@ public class MissionStatusService {
     // =========================
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void reavaliarStatus(MissionModel missao) {
+    public void reevaluateStatus(MissionModel mission) {
 
-        if (missao.getStatus() == MissionStatus.INATIVA
-                || missao.getStatus() == MissionStatus.CONCLUIDA) {
+        if (mission.getStatus() == MissionStatus.INATIVA
+                || mission.getStatus() == MissionStatus.CONCLUIDA) {
             return;
         }
 
         List<NinjaModel> ninjas =
-                ninjaRepository.findByMissoes_Id(missao.getId());
+                ninjaRepository.findByMission_Id(mission.getId());
 
-        boolean existeNinjaQualificado = ninjas.stream()
+        boolean hasQualifiedNinja = ninjas.stream()
                 .anyMatch(ninja ->
-                        ninjaQualificadoParaMissao(ninja, missao));
+                        isNinjaQualifiedForMission(ninja, mission));
 
-        if (existeNinjaQualificado) {
-            missao.setStatus(MissionStatus.EM_ANDAMENTO);
+        if (hasQualifiedNinja) {
+            mission.setStatus(MissionStatus.EM_ANDAMENTO);
         } else {
-            missao.setStatus(MissionStatus.DISPONIVEL);
+            mission.setStatus(MissionStatus.DISPONIVEL);
         }
 
-        missionRepository.save(missao);
+        missionRepository.save(mission);
     }
 }

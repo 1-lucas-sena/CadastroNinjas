@@ -369,11 +369,11 @@ class MissionServiceTest {
         );
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome("Ninja Rank B");
+        ninja.setName("Ninja Rank B");
         ninja.setEmail("missao.diminuir.rank@example.com");
-        ninja.setIdade(25);
+        ninja.setAge(25);
         ninja.setRank(Rank.B);
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
@@ -409,8 +409,8 @@ class MissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMissoes());
-        assertEquals(missaoId, ninjaAtualizado.getMissoes().getId());
+        assertNotNull(ninjaAtualizado.getMission());
+        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
     }
 
     @Test
@@ -424,11 +424,11 @@ class MissionServiceTest {
         );
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome("Ninja Rank B");
+        ninja.setName("Ninja Rank B");
         ninja.setEmail("missao.aumentar.rank@example.com");
-        ninja.setIdade(25);
+        ninja.setAge(25);
         ninja.setRank(Rank.B);
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
@@ -460,8 +460,8 @@ class MissionServiceTest {
         );
 
         // O ninja permanece vinculado
-        assertNotNull(ninjaAtualizado.getMissoes());
-        assertEquals(missaoId, ninjaAtualizado.getMissoes().getId());
+        assertNotNull(ninjaAtualizado.getMission());
+        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
     }
 
     @Test
@@ -475,11 +475,11 @@ class MissionServiceTest {
         );
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome("Ninja Rank A");
+        ninja.setName("Ninja Rank A");
         ninja.setEmail("missao.mantem.qualificado@example.com");
-        ninja.setIdade(25);
+        ninja.setAge(25);
         ninja.setRank(Rank.A);
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
@@ -520,8 +520,8 @@ class MissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMissoes());
-        assertEquals(missaoId, ninjaAtualizado.getMissoes().getId());
+        assertNotNull(ninjaAtualizado.getMission());
+        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
     }
 
     @Test
@@ -616,7 +616,7 @@ class MissionServiceTest {
         Long missaoId = missao.getId();
 
         assertTrue(missionRepository.existsById(missaoId));
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
 
         long quantidadeAntes = missionRepository.count();
 
@@ -648,11 +648,11 @@ class MissionServiceTest {
         );
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome("Ninja vinculado");
+        ninja.setName("Ninja vinculado");
         ninja.setEmail("ninja.exclusao.bloqueada@example.com");
-        ninja.setIdade(25);
+        ninja.setAge(25);
         ninja.setRank(Rank.D);
-        ninja.setMissoes(missao);
+        ninja.setMission(missao);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
@@ -689,11 +689,11 @@ class MissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(

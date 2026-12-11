@@ -35,7 +35,7 @@ public class NinjaService {
 
 
     @Transactional(readOnly = true)
-    public Page<NinjaResponseDTO> listarNinjas(Pageable pageable) {
+    public Page<NinjaResponseDTO> listNinjas(Pageable pageable) {
 
         return ninjaRepository.findAll(pageable)
                 .map(ninjaMapper::map);
@@ -43,9 +43,9 @@ public class NinjaService {
 
 
     @Transactional(readOnly = true)
-    public NinjaResponseDTO listarNinjasPorId(Long ninjaID) {
+    public NinjaResponseDTO getNinjaById(Long ninjaId) {
 
-        NinjaModel ninja = buscarPorId(ninjaID);
+        NinjaModel ninja = findById(ninjaId);
 
         return ninjaMapper.map(ninja);
     }
@@ -54,20 +54,20 @@ public class NinjaService {
     // CADASTRO
     // =========================
 
-    public NinjaResponseDTO criarNinja(NinjaRequestDTO ninjaDTO) {
+    public NinjaResponseDTO createNinja(NinjaRequestDTO ninjaDTO) {
 
-        String emailNormalizado = normalizarEmail(ninjaDTO.getEmail());
+        String normalizedEmail = normalizeEmail(ninjaDTO.getEmail());
 
-        if (ninjaRepository.existsByEmail(emailNormalizado)) {
+        if (ninjaRepository.existsByEmail(normalizedEmail)) {
             throw new BusinessRuleException("Email já cadastrado");
         }
 
         NinjaModel ninja = ninjaMapper.map(ninjaDTO);
-        ninja.setEmail(emailNormalizado);
+        ninja.setEmail(normalizedEmail);
 
-        NinjaModel ninjaSalvo = ninjaRepository.save(ninja);
+        NinjaModel savedNinja = ninjaRepository.save(ninja);
 
-        return ninjaMapper.map(ninjaSalvo);
+        return ninjaMapper.map(savedNinja);
     }
 
     // =========================
@@ -75,40 +75,40 @@ public class NinjaService {
     // =========================
 
     @Transactional
-    public NinjaResponseDTO atualizarNinja(
+    public NinjaResponseDTO updateNinja(
             Long id,
             NinjaRequestDTO ninjaDTO) {
 
-        NinjaModel ninja = buscarPorId(id);
+        NinjaModel ninja = findById(id);
 
-        String emailNormalizado = normalizarEmail(ninjaDTO.getEmail());
+        String normalizedEmail = normalizeEmail(ninjaDTO.getEmail());
 
-        if (ninjaRepository.existsByEmailAndIdNot(emailNormalizado, id)) {
+        if (ninjaRepository.existsByEmailAndIdNot(normalizedEmail, id)) {
             throw new BusinessRuleException("Email já cadastrado");
         }
 
-        MissionModel missao = ninja.getMissoes();
+        MissionModel mission = ninja.getMission();
 
-        ninja.setNome(ninjaDTO.getNome());
-        ninja.setEmail(emailNormalizado);
-        ninja.setIdade(ninjaDTO.getIdade());
+        ninja.setName(ninjaDTO.getName());
+        ninja.setEmail(normalizedEmail);
+        ninja.setAge(ninjaDTO.getAge());
         ninja.setRank(ninjaDTO.getRank());
 
-        NinjaModel ninjaSalvo = ninjaRepository.save(ninja);
+        NinjaModel savedNinja = ninjaRepository.save(ninja);
 
-        if (missao != null) {
+        if (mission != null) {
             ninjaRepository.flush();
-            missionStatusService.reavaliarStatus(missao);
+            missionStatusService.reevaluateStatus(mission);
         }
 
-        return ninjaMapper.map(ninjaSalvo);
+        return ninjaMapper.map(savedNinja);
     }
 
     // =========================
     // MÉTODOS INTERNOS
     // =========================
 
-    private NinjaModel buscarPorId(Long id) {
+    private NinjaModel findById(Long id) {
 
         return ninjaRepository.findById(id)
                 .orElseThrow(() ->
@@ -116,7 +116,7 @@ public class NinjaService {
                                 "Ninja não encontrado"));
     }
 
-    private String normalizarEmail(String email) {
+    private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 }

@@ -54,7 +54,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT - Executar a operação
-        ninjaMissionService.atribuirMissao(
+        ninjaMissionService.assignMission(
                 ninja.getId(),
                 missao.getId()
         );
@@ -76,11 +76,11 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoAtualizada.getId(),
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
     }
 
@@ -102,7 +102,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT
-        ninjaMissionService.atribuirMissao(
+        ninjaMissionService.assignMission(
                 ninja.getId(),
                 missao.getId()
         );
@@ -124,11 +124,11 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoAtualizada.getId(),
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
     }
 
@@ -149,7 +149,7 @@ class NinjaMissionServiceTest {
                 Rank.A
         );
 
-        ninjaMissionService.atribuirMissao(
+        ninjaMissionService.assignMission(
                 ninja.getId(),
                 missao.getId()
         );
@@ -163,7 +163,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT
-        ninjaMissionService.removerMissao(ninja.getId());
+        ninjaMissionService.removeMission(ninja.getId());
 
         // ASSERT
         entityManager.flush();
@@ -182,7 +182,7 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNull(ninjaAtualizado.getMissoes());
+        assertNull(ninjaAtualizado.getMission());
     }
 
     @Test
@@ -209,8 +209,8 @@ class NinjaMissionServiceTest {
                 Rank.S
         );
 
-        ninjaMissionService.atribuirMissao(ninja1.getId(), missao.getId());
-        ninjaMissionService.atribuirMissao(ninja2.getId(), missao.getId());
+        ninjaMissionService.assignMission(ninja1.getId(), missao.getId());
+        ninjaMissionService.assignMission(ninja2.getId(), missao.getId());
 
         // Confirmar a pré-condição
         assertEquals(
@@ -221,7 +221,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT
-        ninjaMissionService.removerMissao(ninja1.getId());
+        ninjaMissionService.removeMission(ninja1.getId());
 
         // ASSERT
         entityManager.flush();
@@ -244,13 +244,13 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNull(ninja1Atualizado.getMissoes());
+        assertNull(ninja1Atualizado.getMission());
 
-        assertNotNull(ninja2Atualizado.getMissoes());
+        assertNotNull(ninja2Atualizado.getMission());
 
         assertEquals(
                 missaoAtualizada.getId(),
-                ninja2Atualizado.getMissoes().getId()
+                ninja2Atualizado.getMission().getId()
         );
     }
 
@@ -272,7 +272,7 @@ class NinjaMissionServiceTest {
                 25, Rank.A
         );
 
-        ninjaMissionService.atribuirMissao(
+        ninjaMissionService.assignMission(
                 ninja.getId(), missaoOriginal.getId()
         );
 
@@ -288,7 +288,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.transferirMissao(
+                () -> ninjaMissionService.transferMission(
                         ninjaId, missaoDestinoId
                 )
         );
@@ -310,11 +310,11 @@ class NinjaMissionServiceTest {
         MissionModel destinoAtualizada = missionRepository
                 .findById(missaoDestinoId).orElseThrow();
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 originalAtualizada.getId(),
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -354,11 +354,11 @@ class NinjaMissionServiceTest {
                 28, Rank.S
         );
 
-        ninjaMissionService.atribuirMissao(
+        ninjaMissionService.assignMission(
                 ninja1.getId(), missaoOriginal.getId()
         );
 
-        ninjaMissionService.atribuirMissao(
+        ninjaMissionService.assignMission(
                 ninja2.getId(), missaoOriginal.getId()
         );
 
@@ -369,7 +369,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT
-        ninjaMissionService.transferirMissao(
+        ninjaMissionService.transferMission(
                 ninja1.getId(), missaoDestino.getId()
         );
 
@@ -389,16 +389,16 @@ class NinjaMissionServiceTest {
         MissionModel destinoAtualizada = missionRepository
                 .findById(missaoDestino.getId()).orElseThrow();
 
-        assertNotNull(ninja1Atualizado.getMissoes());
+        assertNotNull(ninja1Atualizado.getMission());
         assertEquals(
                 destinoAtualizada.getId(),
-                ninja1Atualizado.getMissoes().getId()
+                ninja1Atualizado.getMission().getId()
         );
 
-        assertNotNull(ninja2Atualizado.getMissoes());
+        assertNotNull(ninja2Atualizado.getMission());
         assertEquals(
                 originalAtualizada.getId(),
-                ninja2Atualizado.getMissoes().getId()
+                ninja2Atualizado.getMission().getId()
         );
 
         assertEquals(
@@ -432,7 +432,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.transferirMissao(
+                () -> ninjaMissionService.transferMission(
                         ninjaId, missaoDestinoId
                 )
         );
@@ -451,7 +451,7 @@ class NinjaMissionServiceTest {
         MissionModel destinoAtualizada = missionRepository
                 .findById(missaoDestinoId).orElseThrow();
 
-        assertNull(ninjaAtualizado.getMissoes());
+        assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 MissionStatus.DISPONIVEL,
@@ -477,7 +477,7 @@ class NinjaMissionServiceTest {
         Long ninjaId = ninja.getId();
         Long missaoId = missao.getId();
 
-        ninjaMissionService.atribuirMissao(ninjaId, missaoId);
+        ninjaMissionService.assignMission(ninjaId, missaoId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -488,7 +488,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.transferirMissao(
+                () -> ninjaMissionService.transferMission(
                         ninjaId, missaoId
                 )
         );
@@ -507,11 +507,11 @@ class NinjaMissionServiceTest {
         MissionModel missaoAtualizada = missionRepository
                 .findById(missaoId).orElseThrow();
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -544,7 +544,7 @@ class NinjaMissionServiceTest {
         Long missaoOriginalId = missaoOriginal.getId();
         Long missaoDestinoId = missaoDestino.getId();
 
-        ninjaMissionService.atribuirMissao(ninjaId, missaoOriginalId);
+        ninjaMissionService.assignMission(ninjaId, missaoOriginalId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -555,7 +555,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.transferirMissao(
+                () -> ninjaMissionService.transferMission(
                         ninjaId, missaoDestinoId
                 )
         );
@@ -577,11 +577,11 @@ class NinjaMissionServiceTest {
         MissionModel destinoAtualizada = missionRepository
                 .findById(missaoDestinoId).orElseThrow();
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoOriginalId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -595,7 +595,7 @@ class NinjaMissionServiceTest {
         );
 
         assertFalse(
-                ninjaRepository.existsByMissoes_Id(missaoDestinoId)
+                ninjaRepository.existsByMission_Id(missaoDestinoId)
         );
     }
 
@@ -623,7 +623,7 @@ class NinjaMissionServiceTest {
         Long missaoOriginalId = missaoOriginal.getId();
         Long missaoDestinoId = missaoDestino.getId();
 
-        ninjaMissionService.atribuirMissao(ninjaId, missaoOriginalId);
+        ninjaMissionService.assignMission(ninjaId, missaoOriginalId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -634,7 +634,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.transferirMissao(
+                () -> ninjaMissionService.transferMission(
                         ninjaId, missaoDestinoId
                 )
         );
@@ -656,11 +656,11 @@ class NinjaMissionServiceTest {
         MissionModel destinoAtualizada = missionRepository
                 .findById(missaoDestinoId).orElseThrow();
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoOriginalId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -674,7 +674,7 @@ class NinjaMissionServiceTest {
         );
 
         assertFalse(
-                ninjaRepository.existsByMissoes_Id(missaoDestinoId)
+                ninjaRepository.existsByMission_Id(missaoDestinoId)
         );
     }
 
@@ -698,7 +698,7 @@ class NinjaMissionServiceTest {
         Long ninjaId = ninja.getId();
         Long missaoId = missao.getId();
 
-        ninjaMissionService.atribuirMissao(ninjaId, missaoId);
+        ninjaMissionService.assignMission(ninjaId, missaoId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -707,7 +707,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT
-        ninjaMissionService.deletarNinja(ninjaId);
+        ninjaMissionService.deleteNinja(ninjaId);
 
         // ASSERT
         entityManager.flush();
@@ -724,7 +724,7 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -755,8 +755,8 @@ class NinjaMissionServiceTest {
         Long ninja1Id = ninja1.getId();
         Long ninja2Id = ninja2.getId();
 
-        ninjaMissionService.atribuirMissao(ninja1Id, missaoId);
-        ninjaMissionService.atribuirMissao(ninja2Id, missaoId);
+        ninjaMissionService.assignMission(ninja1Id, missaoId);
+        ninjaMissionService.assignMission(ninja2Id, missaoId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -765,7 +765,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT
-        ninjaMissionService.deletarNinja(ninja1Id);
+        ninjaMissionService.deleteNinja(ninja1Id);
 
         // ASSERT
         entityManager.flush();
@@ -781,11 +781,11 @@ class NinjaMissionServiceTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertNotNull(ninjaRestante.getMissoes());
+        assertNotNull(ninjaRestante.getMission());
 
         assertEquals(
                 missaoId,
-                ninjaRestante.getMissoes().getId()
+                ninjaRestante.getMission().getId()
         );
 
         assertEquals(
@@ -793,7 +793,7 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertTrue(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -824,8 +824,8 @@ class NinjaMissionServiceTest {
         Long ninja1Id = ninja1.getId();
         Long ninja2Id = ninja2.getId();
 
-        ninjaMissionService.atribuirMissao(ninja1Id, missaoId);
-        ninjaMissionService.atribuirMissao(ninja2Id, missaoId);
+        ninjaMissionService.assignMission(ninja1Id, missaoId);
+        ninjaMissionService.assignMission(ninja2Id, missaoId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -834,7 +834,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT
-        ninjaMissionService.inativarMissao(missaoId);
+        ninjaMissionService.deactivateMission(missaoId);
 
         // ASSERT
         entityManager.flush();
@@ -857,10 +857,10 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNull(ninja1Atualizado.getMissoes());
-        assertNull(ninja2Atualizado.getMissoes());
+        assertNull(ninja1Atualizado.getMission());
+        assertNull(ninja2Atualizado.getMission());
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
 
         assertTrue(ninjaRepository.existsById(ninja1Id));
         assertTrue(ninjaRepository.existsById(ninja2Id));
@@ -881,7 +881,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.inativarMissao(missaoId)
+                () -> ninjaMissionService.deactivateMission(missaoId)
         );
 
         assertEquals(
@@ -932,8 +932,8 @@ class NinjaMissionServiceTest {
         Long ninja1Id = ninja1.getId();
         Long ninja2Id = ninja2.getId();
 
-        ninjaMissionService.atribuirMissao(ninja1Id, missaoId);
-        ninjaMissionService.atribuirMissao(ninja2Id, missaoId);
+        ninjaMissionService.assignMission(ninja1Id, missaoId);
+        ninjaMissionService.assignMission(ninja2Id, missaoId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -942,7 +942,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT
-        ninjaMissionService.concluirMissao(missaoId);
+        ninjaMissionService.completeMission(missaoId);
 
         // ASSERT
         entityManager.flush();
@@ -965,10 +965,10 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertNull(ninja1Atualizado.getMissoes());
-        assertNull(ninja2Atualizado.getMissoes());
+        assertNull(ninja1Atualizado.getMission());
+        assertNull(ninja2Atualizado.getMission());
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
 
         assertTrue(ninjaRepository.existsById(ninja1Id));
         assertTrue(ninjaRepository.existsById(ninja2Id));
@@ -989,7 +989,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.concluirMissao(missaoId)
+                () -> ninjaMissionService.completeMission(missaoId)
         );
 
         assertEquals(
@@ -1035,7 +1035,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.atribuirMissao(ninjaId, missaoId)
+                () -> ninjaMissionService.assignMission(ninjaId, missaoId)
         );
 
         assertEquals(
@@ -1052,14 +1052,14 @@ class NinjaMissionServiceTest {
         MissionModel missaoAtualizada = missionRepository
                 .findById(missaoId).orElseThrow();
 
-        assertNull(ninjaAtualizado.getMissoes());
+        assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 MissionStatus.INATIVA,
                 missaoAtualizada.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -1085,7 +1085,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.atribuirMissao(ninjaId, missaoId)
+                () -> ninjaMissionService.assignMission(ninjaId, missaoId)
         );
 
         assertEquals(
@@ -1102,14 +1102,14 @@ class NinjaMissionServiceTest {
         MissionModel missaoAtualizada = missionRepository
                 .findById(missaoId).orElseThrow();
 
-        assertNull(ninjaAtualizado.getMissoes());
+        assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 MissionStatus.CONCLUIDA,
                 missaoAtualizada.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -1139,7 +1139,7 @@ class NinjaMissionServiceTest {
         Long missaoOriginalId = missaoOriginal.getId();
         Long segundaMissaoId = segundaMissao.getId();
 
-        ninjaMissionService.atribuirMissao(ninjaId, missaoOriginalId);
+        ninjaMissionService.assignMission(ninjaId, missaoOriginalId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -1150,7 +1150,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.atribuirMissao(
+                () -> ninjaMissionService.assignMission(
                         ninjaId, segundaMissaoId
                 )
         );
@@ -1172,11 +1172,11 @@ class NinjaMissionServiceTest {
         MissionModel segundaAtualizada = missionRepository
                 .findById(segundaMissaoId).orElseThrow();
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoOriginalId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -1189,7 +1189,7 @@ class NinjaMissionServiceTest {
                 segundaAtualizada.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(segundaMissaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(segundaMissaoId));
     }
 
     @Test
@@ -1205,12 +1205,12 @@ class NinjaMissionServiceTest {
 
         Long ninjaId = ninja.getId();
 
-        assertNull(ninja.getMissoes());
+        assertNull(ninja.getMission());
 
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.removerMissao(ninjaId)
+                () -> ninjaMissionService.removeMission(ninjaId)
         );
 
         assertEquals(
@@ -1225,7 +1225,7 @@ class NinjaMissionServiceTest {
                 .findById(ninjaId).orElseThrow();
 
         assertTrue(ninjaRepository.existsById(ninjaId));
-        assertNull(ninjaAtualizado.getMissoes());
+        assertNull(ninjaAtualizado.getMission());
     }
 
     @Test
@@ -1243,7 +1243,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.concluirMissao(missaoId)
+                () -> ninjaMissionService.completeMission(missaoId)
         );
 
         assertEquals(
@@ -1280,7 +1280,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> ninjaMissionService.concluirMissao(missaoId)
+                () -> ninjaMissionService.completeMission(missaoId)
         );
 
         assertEquals(
@@ -1317,11 +1317,11 @@ class NinjaMissionServiceTest {
         Long ninjaId = ninja.getId();
 
         assertTrue(ninjaRepository.existsById(ninjaId));
-        assertNull(ninja.getMissoes());
+        assertNull(ninja.getMission());
 
         // ACT
         assertDoesNotThrow(
-                () -> ninjaMissionService.deletarNinja(ninjaId)
+                () -> ninjaMissionService.deleteNinja(ninjaId)
         );
 
         // ASSERT
@@ -1351,7 +1351,7 @@ class NinjaMissionServiceTest {
 
         // ACT
         assertDoesNotThrow(
-                () -> ninjaMissionService.inativarMissao(missaoId)
+                () -> ninjaMissionService.deactivateMission(missaoId)
         );
 
         // ASSERT
@@ -1366,7 +1366,7 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -1385,7 +1385,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaMissionService.atribuirMissao(
+                () -> ninjaMissionService.assignMission(
                         ninjaIdInexistente, missaoId
                 )
         );
@@ -1403,7 +1403,7 @@ class NinjaMissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
     }
 
     @Test
@@ -1423,7 +1423,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaMissionService.atribuirMissao(
+                () -> ninjaMissionService.assignMission(
                         ninjaId, missaoIdInexistente
                 )
         );
@@ -1437,7 +1437,7 @@ class NinjaMissionServiceTest {
                 .findById(ninjaId).orElseThrow();
 
         assertTrue(ninjaRepository.existsById(ninjaId));
-        assertNull(ninjaAtualizado.getMissoes());
+        assertNull(ninjaAtualizado.getMission());
     }
 
     @Test
@@ -1449,7 +1449,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaMissionService.removerMissao(ninjaIdInexistente)
+                () -> ninjaMissionService.removeMission(ninjaIdInexistente)
         );
 
         assertEquals("Ninja não encontrado", excecao.getMessage());
@@ -1473,7 +1473,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaMissionService.transferirMissao(
+                () -> ninjaMissionService.transferMission(
                         ninjaIdInexistente, missaoDestinoId
                 )
         );
@@ -1491,7 +1491,7 @@ class NinjaMissionServiceTest {
                 destinoAtualizada.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMissoes_Id(missaoDestinoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missaoDestinoId));
     }
 
     @Test
@@ -1514,7 +1514,7 @@ class NinjaMissionServiceTest {
         Long ninjaId = ninja.getId();
         Long missaoOriginalId = missaoOriginal.getId();
 
-        ninjaMissionService.atribuirMissao(ninjaId, missaoOriginalId);
+        ninjaMissionService.assignMission(ninjaId, missaoOriginalId);
 
         assertEquals(
                 MissionStatus.EM_ANDAMENTO,
@@ -1527,7 +1527,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaMissionService.transferirMissao(
+                () -> ninjaMissionService.transferMission(
                         ninjaId, missaoDestinoId
                 )
         );
@@ -1543,11 +1543,11 @@ class NinjaMissionServiceTest {
         MissionModel missaoAtualizada = missionRepository
                 .findById(missaoOriginalId).orElseThrow();
 
-        assertNotNull(ninjaAtualizado.getMissoes());
+        assertNotNull(ninjaAtualizado.getMission());
 
         assertEquals(
                 missaoOriginalId,
-                ninjaAtualizado.getMissoes().getId()
+                ninjaAtualizado.getMission().getId()
         );
 
         assertEquals(
@@ -1568,7 +1568,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaMissionService.deletarNinja(ninjaIdInexistente)
+                () -> ninjaMissionService.deleteNinja(ninjaIdInexistente)
         );
 
         assertEquals("Ninja não encontrado", excecao.getMessage());
@@ -1590,7 +1590,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaMissionService.inativarMissao(missaoIdInexistente)
+                () -> ninjaMissionService.deactivateMission(missaoIdInexistente)
         );
 
         assertEquals("Missão não encontrada", excecao.getMessage());
@@ -1612,7 +1612,7 @@ class NinjaMissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> ninjaMissionService.concluirMissao(missaoIdInexistente)
+                () -> ninjaMissionService.completeMission(missaoIdInexistente)
         );
 
         assertEquals("Missão não encontrada", excecao.getMessage());
@@ -1653,12 +1653,12 @@ class NinjaMissionServiceTest {
         Long ninjaNaoQualificadoId = ninjaNaoQualificado.getId();
 
         // Vincular os dois ninjas à missão
-        ninjaMissionService.atribuirMissao(
+        ninjaMissionService.assignMission(
                 ninjaQualificadoId,
                 missaoId
         );
 
-        ninjaMissionService.atribuirMissao(
+        ninjaMissionService.assignMission(
                 ninjaNaoQualificadoId,
                 missaoId
         );
@@ -1672,7 +1672,7 @@ class NinjaMissionServiceTest {
         );
 
         // ACT - Remover apenas o ninja qualificado
-        ninjaMissionService.removerMissao(ninjaQualificadoId);
+        ninjaMissionService.removeMission(ninjaQualificadoId);
 
         // ASSERT - Consultar novamente o banco
         entityManager.flush();
@@ -1697,18 +1697,18 @@ class NinjaMissionServiceTest {
         );
 
         // Ninja qualificado foi desvinculado
-        assertNull(qualificadoAtualizado.getMissoes());
+        assertNull(qualificadoAtualizado.getMission());
 
         // Ninja não qualificado permanece vinculado
-        assertNotNull(naoQualificadoAtualizado.getMissoes());
+        assertNotNull(naoQualificadoAtualizado.getMission());
 
         assertEquals(
                 missaoId,
-                naoQualificadoAtualizado.getMissoes().getId()
+                naoQualificadoAtualizado.getMission().getId()
         );
 
         // Ainda existe ninja na missão
-        assertTrue(ninjaRepository.existsByMissoes_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
     }
 
 
@@ -1732,9 +1732,9 @@ class NinjaMissionServiceTest {
             Rank rank) {
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setNome(nome);
+        ninja.setName(nome);
         ninja.setEmail(email);
-        ninja.setIdade(idade);
+        ninja.setAge(idade);
         ninja.setRank(rank);
 
         return ninjaRepository.saveAndFlush(ninja);
@@ -1780,19 +1780,19 @@ class NinjaMissionServiceTest {
         missaoDestino = missionRepository.saveAndFlush(missaoDestino);
 
         NinjaModel ninjaQualificado = new NinjaModel();
-        ninjaQualificado.setNome("Ninja Qualificado");
+        ninjaQualificado.setName("Ninja Qualificado");
         ninjaQualificado.setEmail("qualificado.cobertura@example.com");
-        ninjaQualificado.setIdade(25);
+        ninjaQualificado.setAge(25);
         ninjaQualificado.setRank(Rank.A);
-        ninjaQualificado.setMissoes(missaoOrigem);
+        ninjaQualificado.setMission(missaoOrigem);
         ninjaRepository.saveAndFlush(ninjaQualificado);
 
         NinjaModel ninjaNaoQualificado = new NinjaModel();
-        ninjaNaoQualificado.setNome("Ninja Não Qualificado");
+        ninjaNaoQualificado.setName("Ninja Não Qualificado");
         ninjaNaoQualificado.setEmail("naoqualificado.cobertura@example.com");
-        ninjaNaoQualificado.setIdade(20);
+        ninjaNaoQualificado.setAge(20);
         ninjaNaoQualificado.setRank(Rank.D);
-        ninjaNaoQualificado.setMissoes(missaoOrigem);
+        ninjaNaoQualificado.setMission(missaoOrigem);
         ninjaNaoQualificado = ninjaRepository.saveAndFlush(ninjaNaoQualificado);
 
         Long ninjaId = ninjaNaoQualificado.getId();
@@ -1800,14 +1800,14 @@ class NinjaMissionServiceTest {
         Long missaoDestinoId = missaoDestino.getId();
 
         // ACT
-        NinjaResponseDTO resultado = ninjaMissionService.transferirMissao(
+        NinjaResponseDTO resultado = ninjaMissionService.transferMission(
                 ninjaId,
                 missaoDestinoId
         );
 
         // ASSERT - Verificar retorno
         assertEquals(ninjaId, resultado.getId());
-        assertEquals(missaoDestinoId, resultado.getMissaoId());
+        assertEquals(missaoDestinoId, resultado.getMissionId());
 
         // Confirmar persistência
         entityManager.flush();
@@ -1827,7 +1827,7 @@ class NinjaMissionServiceTest {
 
         assertEquals(
                 missaoDestinoId,
-                ninjaTransferido.getMissoes().getId()
+                ninjaTransferido.getMission().getId()
         );
 
         assertEquals(

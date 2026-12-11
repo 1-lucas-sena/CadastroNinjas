@@ -10,9 +10,9 @@ import lucassena.ninjamanagement.util.Rank;
 @AllArgsConstructor
 public class NinjaResponseDTO {
     private Long id;
-    private String nome;
+    private String name;
     private String email;
-    private Integer idade;
+    private Integer age;
     private Rank rank;
-    private Long missaoId;
+    private Long missionId;
 }

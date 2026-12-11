@@ -45,12 +45,12 @@ public class NinjaController {
             description = "Retorna uma lista paginada de ninjas, permitindo controlar a página, a quantidade de registros e a ordenação."
     )
     @GetMapping
-    public ResponseEntity<Page<NinjaResponseDTO>> listarNinjas(
+    public ResponseEntity<Page<NinjaResponseDTO>> listNinjas(
             @ParameterObject
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
 
         Page<NinjaResponseDTO> ninjas =
-                ninjaService.listarNinjas(pageable);
+                ninjaService.listNinjas(pageable);
 
         return ResponseEntity.ok(ninjas);
     }
@@ -72,11 +72,11 @@ public class NinjaController {
             )
     })
     @GetMapping("/{id}")
-    public ResponseEntity<NinjaResponseDTO> listarNinjasPorId(
+    public ResponseEntity<NinjaResponseDTO> getNinjaById(
             @PathVariable Long id) {
 
         NinjaResponseDTO ninja =
-                ninjaService.listarNinjasPorId(id);
+                ninjaService.getNinjaById(id);
 
         return ResponseEntity.ok(ninja);
     }
@@ -107,14 +107,14 @@ public class NinjaController {
             )
     })
     @PostMapping
-    public ResponseEntity<NinjaResponseDTO> criarNinja(
+    public ResponseEntity<NinjaResponseDTO> createNinja(
             @Valid @RequestBody NinjaRequestDTO ninjaDTO) {
 
-        NinjaResponseDTO novoNinja =
-                ninjaService.criarNinja(ninjaDTO);
+        NinjaResponseDTO createdNinja =
+                ninjaService.createNinja(ninjaDTO);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(novoNinja);
+                .body(createdNinja);
     }
 
     @Operation(
@@ -143,14 +143,14 @@ public class NinjaController {
             )
     })
     @PutMapping("/{id}")
-    public ResponseEntity<NinjaResponseDTO> atualizarNinja(
+    public ResponseEntity<NinjaResponseDTO> updateNinja(
             @PathVariable Long id,
             @Valid @RequestBody NinjaRequestDTO ninjaDTO) {
 
-        NinjaResponseDTO ninjaAtualizado =
-                ninjaService.atualizarNinja(id, ninjaDTO);
+        NinjaResponseDTO updatedNinja =
+                ninjaService.updateNinja(id, ninjaDTO);
 
-        return ResponseEntity.ok(ninjaAtualizado);
+        return ResponseEntity.ok(updatedNinja);
     }
     @Operation(
             summary = "Excluir ninja",
@@ -169,10 +169,10 @@ public class NinjaController {
             )
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletarNinja(
+    public ResponseEntity<Void> deleteNinja(
             @PathVariable Long id) {
 
-        ninjaMissionService.deletarNinja(id);
+        ninjaMissionService.deleteNinja(id);
 
         return ResponseEntity.noContent().build();
     }

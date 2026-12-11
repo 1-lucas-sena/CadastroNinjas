@@ -10,9 +10,9 @@ public class NinjaMapper {
 
         NinjaModel ninjaModel = new NinjaModel();
 
-        ninjaModel.setNome(ninjaDTO.getNome());
+        ninjaModel.setName(ninjaDTO.getName());
         ninjaModel.setEmail(ninjaDTO.getEmail());
-        ninjaModel.setIdade(ninjaDTO.getIdade());
+        ninjaModel.setAge(ninjaDTO.getAge());
         ninjaModel.setRank(ninjaDTO.getRank());
 
         return ninjaModel;
@@ -23,14 +23,14 @@ public class NinjaMapper {
         NinjaResponseDTO ninjaDTO = new NinjaResponseDTO();
 
         ninjaDTO.setId(ninjaModel.getId());
-        ninjaDTO.setNome(ninjaModel.getNome());
+        ninjaDTO.setName(ninjaModel.getName());
         ninjaDTO.setEmail(ninjaModel.getEmail());
-        ninjaDTO.setIdade(ninjaModel.getIdade());
+        ninjaDTO.setAge(ninjaModel.getAge());
         ninjaDTO.setRank(ninjaModel.getRank());
 
-        ninjaDTO.setMissaoId(
-                ninjaModel.getMissoes() != null
-                        ? ninjaModel.getMissoes().getId()
+        ninjaDTO.setMissionId(
+                ninjaModel.getMission() != null
+                        ? ninjaModel.getMission().getId()
                         : null
         );
 
