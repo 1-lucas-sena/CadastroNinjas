@@ -1718,7 +1718,7 @@ class NinjaMissionServiceTest {
             MissionStatus status) {
 
         MissionModel missao = new MissionModel();
-        missao.setNome(nome);
+        missao.setName(nome);
         missao.setRank(rank);
         missao.setStatus(status);
 
@@ -1768,13 +1768,13 @@ class NinjaMissionServiceTest {
 
         // ARRANGE
         MissionModel missaoOrigem = new MissionModel();
-        missaoOrigem.setNome("Missão de origem");
+        missaoOrigem.setName("Missão de origem");
         missaoOrigem.setRank(Rank.B);
         missaoOrigem.setStatus(MissionStatus.EM_ANDAMENTO);
         missaoOrigem = missionRepository.saveAndFlush(missaoOrigem);
 
         MissionModel missaoDestino = new MissionModel();
-        missaoDestino.setNome("Missão de destino");
+        missaoDestino.setName("Missão de destino");
         missaoDestino.setRank(Rank.C);
         missaoDestino.setStatus(MissionStatus.DISPONIVEL);
         missaoDestino = missionRepository.saveAndFlush(missaoDestino);

@@ -12,7 +12,7 @@ import lucassena.ninjamanagement.util.Rank;
 public class MissionResponseDTO {
 
     private Long id;
-    private String nome;
+    private String name;
     private Rank rank;
     private MissionStatus status;
 }

@@ -20,7 +20,8 @@ public class MissionModel {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String nome;
+    @Column(name = "nome")
+    private String name;
 
     @Enumerated(EnumType.STRING)
     private Rank rank;

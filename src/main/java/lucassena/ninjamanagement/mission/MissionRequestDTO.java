@@ -17,7 +17,7 @@ public class MissionRequestDTO {
     @NotBlank(message = "Nome é obrigatório")
     @Size(min = 3, max = 100,
             message = "Nome deve ter entre 3 e 100 caracteres")
-    private String nome;
+    private String name;
 
     @NotNull(message = "Rank é obrigatório")
     private Rank rank;

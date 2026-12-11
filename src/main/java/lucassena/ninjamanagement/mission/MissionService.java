@@ -36,7 +36,7 @@ public class MissionService {
 
 
     @Transactional(readOnly = true)
-    public Page<MissionResponseDTO> listarMissoes(Pageable pageable) {
+    public Page<MissionResponseDTO> listMissions(Pageable pageable) {
 
         return missionRepository.findAll(pageable)
                 .map(missionMapper::map);
@@ -44,59 +44,59 @@ public class MissionService {
 
 
     @Transactional(readOnly = true)
-    public MissionResponseDTO listarMissoesPorId(Long id) {
+    public MissionResponseDTO getMissionById(Long id) {
 
-        MissionModel missao = buscarPorId(id);
+        MissionModel mission = findById(id);
 
-        return missionMapper.map(missao);
+        return missionMapper.map(mission);
     }
 
     // =========================
     // CRUD
     // =========================
 
-    public MissionResponseDTO criarMissao(
-            MissionRequestDTO missaoDTO) {
+    public MissionResponseDTO createMission(
+            MissionRequestDTO missionDTO) {
 
-        MissionModel missao = missionMapper.map(missaoDTO);
+        MissionModel mission = missionMapper.map(missionDTO);
 
-        missao.setStatus(MissionStatus.DISPONIVEL);
+        mission.setStatus(MissionStatus.DISPONIVEL);
 
-        MissionModel missaoSalva =
-                missionRepository.save(missao);
+        MissionModel savedMission =
+                missionRepository.save(mission);
 
-        return missionMapper.map(missaoSalva);
+        return missionMapper.map(savedMission);
     }
 
     @Transactional
-    public MissionResponseDTO atualizarMissao(
+    public MissionResponseDTO updateMission(
             Long id,
-            MissionRequestDTO missaoDTO) {
+            MissionRequestDTO missionDTO) {
 
-        MissionModel missao = buscarPorId(id);
+        MissionModel mission = findById(id);
 
-        missao.setNome(missaoDTO.getNome());
-        missao.setRank(missaoDTO.getRank());
+        mission.setName(missionDTO.getName());
+        mission.setRank(missionDTO.getRank());
 
-        MissionModel missaoSalva =
-                missionRepository.save(missao);
+        MissionModel savedMission =
+                missionRepository.save(mission);
 
-        missionStatusService.reavaliarStatus(missaoSalva);
+        missionStatusService.reavaliarStatus(savedMission);
 
-        return missionMapper.map(missaoSalva);
+        return missionMapper.map(savedMission);
     }
 
     @Transactional
-    public void deletarMissao(Long id) {
+    public void deleteMission(Long id) {
 
-        MissionModel missao = buscarPorId(id);
+        MissionModel mission = findById(id);
 
         if (ninjaRepository.existsByMissoes_Id(id)) {
             throw new BusinessRuleException(
                     "Não é possível excluir uma missão que possui ninjas vinculados");
         }
 
-        missionRepository.delete(missao);
+        missionRepository.delete(mission);
     }
 
     // =========================
@@ -104,28 +104,28 @@ public class MissionService {
     // =========================
 
     @Transactional
-    public MissionResponseDTO ativarMissao(Long id) {
+    public MissionResponseDTO activateMission(Long id) {
 
-        MissionModel missao = buscarPorId(id);
+        MissionModel mission = findById(id);
 
-        if (missao.getStatus() != MissionStatus.INATIVA) {
+        if (mission.getStatus() != MissionStatus.INATIVA) {
             throw new BusinessRuleException(
                     "Só é possível ativar uma missão inativa");
         }
 
-        missao.setStatus(MissionStatus.DISPONIVEL);
+        mission.setStatus(MissionStatus.DISPONIVEL);
 
-        MissionModel missaoAtivada =
-                missionRepository.save(missao);
+        MissionModel activatedMission =
+                missionRepository.save(mission);
 
-        return missionMapper.map(missaoAtivada);
+        return missionMapper.map(activatedMission);
     }
 
     // =========================
     // MÉTODOS INTERNOS
     // =========================
 
-    private MissionModel buscarPorId(Long id) {
+    private MissionModel findById(Long id) {
 
         return missionRepository.findById(id)
                 .orElseThrow(() ->

@@ -45,7 +45,7 @@ class MissionServiceTest {
             MissionStatus status) {
 
         MissionModel missao = new MissionModel();
-        missao.setNome(nome);
+        missao.setName(nome);
         missao.setRank(rank);
         missao.setStatus(status);
 
@@ -75,7 +75,7 @@ class MissionServiceTest {
 
         // ACT - Listar missões
         Page<MissionResponseDTO> resultado =
-                missionService.listarMissoes(pageable);
+                missionService.listMissions(pageable);
 
         // ASSERT - Verificar paginação
         assertNotNull(resultado);
@@ -89,7 +89,7 @@ class MissionServiceTest {
         assertTrue(resultado.getContent().stream()
                 .anyMatch(missao ->
                         missao.getId().equals(missao1.getId())
-                                && missao.getNome().equals("Missão de resgate")
+                                && missao.getName().equals("Missão de resgate")
                                 && missao.getRank() == Rank.B
                                 && missao.getStatus() == MissionStatus.DISPONIVEL
                 ));
@@ -98,7 +98,7 @@ class MissionServiceTest {
         assertTrue(resultado.getContent().stream()
                 .anyMatch(missao ->
                         missao.getId().equals(missao2.getId())
-                                && missao.getNome().equals("Missão de reconhecimento")
+                                && missao.getName().equals("Missão de reconhecimento")
                                 && missao.getRank() == Rank.A
                                 && missao.getStatus() == MissionStatus.INATIVA
                 ));
@@ -118,7 +118,7 @@ class MissionServiceTest {
 
         // ACT
         Page<MissionResponseDTO> resultado =
-                missionService.listarMissoes(pageable);
+                missionService.listMissions(pageable);
 
         // ASSERT
         assertNotNull(resultado);
@@ -144,13 +144,13 @@ class MissionServiceTest {
 
         // ACT
         MissionResponseDTO resultado =
-                missionService.listarMissoesPorId(missaoId);
+                missionService.getMissionById(missaoId);
 
         // ASSERT
         assertNotNull(resultado);
 
         assertEquals(missaoId, resultado.getId());
-        assertEquals("Missão de proteção", resultado.getNome());
+        assertEquals("Missão de proteção", resultado.getName());
         assertEquals(Rank.A, resultado.getRank());
         assertEquals(MissionStatus.DISPONIVEL, resultado.getStatus());
     }
@@ -169,7 +169,7 @@ class MissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> missionService.listarMissoesPorId(missaoIdInexistente)
+                () -> missionService.getMissionById(missaoIdInexistente)
         );
 
         assertEquals(
@@ -194,13 +194,13 @@ class MissionServiceTest {
 
         // ACT - Criar missão pelo service
         MissionResponseDTO resultado =
-                missionService.criarMissao(dto);
+                missionService.createMission(dto);
 
         // ASSERT - Verificar o retorno
         assertNotNull(resultado);
         assertNotNull(resultado.getId());
 
-        assertEquals("Missão de resgate", resultado.getNome());
+        assertEquals("Missão de resgate", resultado.getName());
         assertEquals(Rank.B, resultado.getRank());
         assertEquals(MissionStatus.DISPONIVEL, resultado.getStatus());
 
@@ -217,7 +217,7 @@ class MissionServiceTest {
                 .findById(resultado.getId())
                 .orElseThrow();
 
-        assertEquals("Missão de resgate", missaoSalva.getNome());
+        assertEquals("Missão de resgate", missaoSalva.getName());
         assertEquals(Rank.B, missaoSalva.getRank());
         assertEquals(MissionStatus.DISPONIVEL, missaoSalva.getStatus());
     }
@@ -238,10 +238,10 @@ class MissionServiceTest {
 
         // ACT - Criar as duas missões
         MissionResponseDTO resultadoD =
-                missionService.criarMissao(missaoRankD);
+                missionService.createMission(missaoRankD);
 
         MissionResponseDTO resultadoS =
-                missionService.criarMissao(missaoRankS);
+                missionService.createMission(missaoRankS);
 
         // ASSERT - Verificar status inicial
         assertEquals(
@@ -299,11 +299,11 @@ class MissionServiceTest {
 
         // ACT
         MissionResponseDTO resultado =
-                missionService.atualizarMissao(missaoId, dto);
+                missionService.updateMission(missaoId, dto);
 
         // ASSERT - Verificar o DTO
         assertEquals(missaoId, resultado.getId());
-        assertEquals("Missão atualizada", resultado.getNome());
+        assertEquals("Missão atualizada", resultado.getName());
         assertEquals(Rank.A, resultado.getRank());
         assertEquals(MissionStatus.DISPONIVEL, resultado.getStatus());
 
@@ -315,7 +315,7 @@ class MissionServiceTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertEquals("Missão atualizada", missaoAtualizada.getNome());
+        assertEquals("Missão atualizada", missaoAtualizada.getName());
         assertEquals(Rank.A, missaoAtualizada.getRank());
         assertEquals(
                 MissionStatus.DISPONIVEL,
@@ -344,7 +344,7 @@ class MissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> missionService.atualizarMissao(
+                () -> missionService.updateMission(
                         missaoIdInexistente, dto
                 )
         );
@@ -391,7 +391,7 @@ class MissionServiceTest {
         );
 
         // ACT
-        missionService.atualizarMissao(missaoId, dto);
+        missionService.updateMission(missaoId, dto);
 
         // ASSERT
         entityManager.flush();
@@ -441,7 +441,7 @@ class MissionServiceTest {
         );
 
         // ACT
-        missionService.atualizarMissao(missaoId, dto);
+        missionService.updateMission(missaoId, dto);
 
         // ASSERT
         entityManager.flush();
@@ -493,7 +493,7 @@ class MissionServiceTest {
 
         // ACT
         MissionResponseDTO resultado =
-                missionService.atualizarMissao(missaoId, dto);
+                missionService.updateMission(missaoId, dto);
 
         // ASSERT - Verificar retorno
         assertEquals(
@@ -511,7 +511,7 @@ class MissionServiceTest {
                 .findById(ninjaId).orElseThrow();
 
         assertEquals("Missão atualizada com ninja qualificado",
-                missaoAtualizada.getNome());
+                missaoAtualizada.getName());
 
         assertEquals(Rank.B, missaoAtualizada.getRank());
 
@@ -543,7 +543,7 @@ class MissionServiceTest {
 
         // ACT
         MissionResponseDTO resultado =
-                missionService.atualizarMissao(missaoId, dto);
+                missionService.updateMission(missaoId, dto);
 
         // ASSERT
         assertEquals(
@@ -557,7 +557,7 @@ class MissionServiceTest {
         MissionModel missaoAtualizada = missionRepository
                 .findById(missaoId).orElseThrow();
 
-        assertEquals("Missão inativa atualizada", missaoAtualizada.getNome());
+        assertEquals("Missão inativa atualizada", missaoAtualizada.getName());
         assertEquals(Rank.A, missaoAtualizada.getRank());
         assertEquals(MissionStatus.INATIVA, missaoAtualizada.getStatus());
     }
@@ -581,7 +581,7 @@ class MissionServiceTest {
 
         // ACT
         MissionResponseDTO resultado =
-                missionService.atualizarMissao(missaoId, dto);
+                missionService.updateMission(missaoId, dto);
 
         // ASSERT
         assertEquals(
@@ -595,7 +595,7 @@ class MissionServiceTest {
         MissionModel missaoAtualizada = missionRepository
                 .findById(missaoId).orElseThrow();
 
-        assertEquals("Missão concluída atualizada", missaoAtualizada.getNome());
+        assertEquals("Missão concluída atualizada", missaoAtualizada.getName());
         assertEquals(Rank.S, missaoAtualizada.getRank());
         assertEquals(
                 MissionStatus.CONCLUIDA,
@@ -622,7 +622,7 @@ class MissionServiceTest {
 
         // ACT
         assertDoesNotThrow(
-                () -> missionService.deletarMissao(missaoId)
+                () -> missionService.deleteMission(missaoId)
         );
 
         // ASSERT
@@ -664,7 +664,7 @@ class MissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> missionService.deletarMissao(missaoId)
+                () -> missionService.deleteMission(missaoId)
         );
 
         assertEquals(
@@ -718,7 +718,7 @@ class MissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> missionService.deletarMissao(missaoIdInexistente)
+                () -> missionService.deleteMission(missaoIdInexistente)
         );
 
         assertEquals(
@@ -747,11 +747,11 @@ class MissionServiceTest {
 
         // ACT
         MissionResponseDTO resultado =
-                missionService.ativarMissao(missaoId);
+                missionService.activateMission(missaoId);
 
         // ASSERT - Verificar retorno
         assertEquals(missaoId, resultado.getId());
-        assertEquals("Missão para ativação", resultado.getNome());
+        assertEquals("Missão para ativação", resultado.getName());
         assertEquals(Rank.A, resultado.getRank());
 
         assertEquals(
@@ -772,7 +772,7 @@ class MissionServiceTest {
                 missaoAtualizada.getStatus()
         );
 
-        assertEquals("Missão para ativação", missaoAtualizada.getNome());
+        assertEquals("Missão para ativação", missaoAtualizada.getName());
         assertEquals(Rank.A, missaoAtualizada.getRank());
     }
 
@@ -795,7 +795,7 @@ class MissionServiceTest {
         // ACT + ASSERT
         BusinessRuleException excecao = assertThrows(
                 BusinessRuleException.class,
-                () -> missionService.ativarMissao(missaoId)
+                () -> missionService.activateMission(missaoId)
         );
 
         assertEquals(
@@ -831,7 +831,7 @@ class MissionServiceTest {
         // ACT + ASSERT
         ResourceNotFoundException excecao = assertThrows(
                 ResourceNotFoundException.class,
-                () -> missionService.ativarMissao(missaoIdInexistente)
+                () -> missionService.activateMission(missaoIdInexistente)
         );
 
         assertEquals(

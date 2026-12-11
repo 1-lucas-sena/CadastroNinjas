@@ -69,15 +69,17 @@ class MissionControllerTest {
                 ))
                 .andExpect(jsonPath("$.content.length()").value(2))
 
-                // Conferir a primeira missão pelo ID
+
+// Conferir a primeira missão pelo ID
                 .andExpect(jsonPath(
-                        "$.content[?(@.id == " + missao1.getId() + ")].nome"
+                        "$.content[?(@.id == " + missao1.getId() + ")].name"
                 ).value(org.hamcrest.Matchers.hasItem("Missão de resgate")))
 
-                // Conferir a segunda missão pelo ID
+// Conferir a segunda missão pelo ID
                 .andExpect(jsonPath(
-                        "$.content[?(@.id == " + missao2.getId() + ")].nome"
+                        "$.content[?(@.id == " + missao2.getId() + ")].name"
                 ).value(org.hamcrest.Matchers.hasItem("Missão de reconhecimento")))
+
 
                 // Conferir paginação padrão
                 .andExpect(jsonPath("$.page.number").value(0))
@@ -113,11 +115,11 @@ class MissionControllerTest {
         mockMvc.perform(get("/missoes")
                         .param("page", "0")
                         .param("size", "2")
-                        .param("sort", "nome,asc"))
+                        .param("sort", "name,asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(2))
-                .andExpect(jsonPath("$.content[0].nome").value("Missão Alfa"))
-                .andExpect(jsonPath("$.content[1].nome").value("Missão Beta"))
+                .andExpect(jsonPath("$.content[0].name").value("Missão Alfa"))
+                .andExpect(jsonPath("$.content[1].name").value("Missão Beta"))
                 .andExpect(jsonPath("$.page.number").value(0))
                 .andExpect(jsonPath("$.page.size").value(2))
                 .andExpect(jsonPath("$.page.totalElements").value(3))
@@ -127,10 +129,10 @@ class MissionControllerTest {
         mockMvc.perform(get("/missoes")
                         .param("page", "1")
                         .param("size", "2")
-                        .param("sort", "nome,asc"))
+                        .param("sort", "name,asc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
-                .andExpect(jsonPath("$.content[0].nome").value("Missão Zeta"))
+                .andExpect(jsonPath("$.content[0].name").value("Missão Zeta"))
                 .andExpect(jsonPath("$.page.number").value(1))
                 .andExpect(jsonPath("$.page.size").value(2))
                 .andExpect(jsonPath("$.page.totalElements").value(3))
@@ -179,7 +181,7 @@ class MissionControllerTest {
                         MediaType.APPLICATION_JSON
                 ))
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.nome")
+                .andExpect(jsonPath("$.name")
                         .value("Missão de proteção"))
                 .andExpect(jsonPath("$.rank").value("A"))
                 .andExpect(jsonPath("$.status").value("DISPONIVEL"));
@@ -234,7 +236,7 @@ class MissionControllerTest {
                 )
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.nome").value("Missão de resgate"))
+                .andExpect(jsonPath("$.name").value("Missão de resgate"))
                 .andExpect(jsonPath("$.rank").value("B"))
                 .andExpect(jsonPath("$.status").value("DISPONIVEL"));
 
@@ -250,7 +252,7 @@ class MissionControllerTest {
         MissionModel missaoSalva = missionRepository.findAll()
                 .stream()
                 .filter(missao ->
-                        missao.getNome().equals("Missão de resgate"))
+                        missao.getName().equals("Missão de resgate"))
                 .findFirst()
                 .orElseThrow();
 
@@ -278,7 +280,7 @@ class MissionControllerTest {
                 )
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.nome").value("Missão de alto risco"))
+                .andExpect(jsonPath("$.name").value("Missão de alto risco"))
                 .andExpect(jsonPath("$.rank").value("S"))
                 .andExpect(jsonPath("$.status").value("DISPONIVEL"));
 
@@ -289,7 +291,7 @@ class MissionControllerTest {
         MissionModel missaoSalva = missionRepository.findAll()
                 .stream()
                 .filter(missao ->
-                        missao.getNome().equals("Missão de alto risco"))
+                        missao.getName().equals("Missão de alto risco"))
                 .findFirst()
                 .orElseThrow();
 
@@ -317,7 +319,7 @@ class MissionControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("Erro de validação"))
-                .andExpect(jsonPath("$.errors.nome").exists())
+                .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.rank").exists());
 
         // ASSERT - Nenhuma missão deve ser criada
@@ -347,7 +349,7 @@ class MissionControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("Erro de validação"))
-                .andExpect(jsonPath("$.errors.nome")
+                .andExpect(jsonPath("$.errors.name")
                         .value("Nome deve ter entre 3 e 100 caracteres"));
 
         // ASSERT - Verificar que nada foi persistido
@@ -386,7 +388,7 @@ class MissionControllerTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.nome").value("Missão atualizada"))
+                .andExpect(jsonPath("$.name").value("Missão atualizada"))
                 .andExpect(jsonPath("$.rank").value("A"))
                 .andExpect(jsonPath("$.status").value("DISPONIVEL"));
 
@@ -398,7 +400,7 @@ class MissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertEquals("Missão atualizada", missaoAtualizada.getNome());
+        assertEquals("Missão atualizada", missaoAtualizada.getName());
         assertEquals(Rank.A, missaoAtualizada.getRank());
         assertEquals(
                 MissionStatus.DISPONIVEL,
@@ -468,7 +470,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message")
                         .value("Erro de validação"))
-                .andExpect(jsonPath("$.errors.nome").exists())
+                .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.rank").exists());
 
         // ASSERT - Garantir que nada foi alterado
@@ -479,7 +481,7 @@ class MissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertEquals("Missão original", missaoSalva.getNome());
+        assertEquals("Missão original", missaoSalva.getName());
         assertEquals(Rank.B, missaoSalva.getRank());
         assertEquals(
                 MissionStatus.DISPONIVEL,
@@ -522,7 +524,7 @@ class MissionControllerTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.nome")
+                .andExpect(jsonPath("$.name")
                         .value("Missão com exigência reduzida"))
                 .andExpect(jsonPath("$.rank").value("C"))
                 .andExpect(jsonPath("$.status").value("EM_ANDAMENTO"));
@@ -588,7 +590,7 @@ class MissionControllerTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.nome")
+                .andExpect(jsonPath("$.name")
                         .value("Missão com exigência maior"))
                 .andExpect(jsonPath("$.rank").value("A"))
                 .andExpect(jsonPath("$.status").value("DISPONIVEL"));
@@ -766,7 +768,7 @@ class MissionControllerTest {
         mockMvc.perform(patch("/missoes/{id}/ativar", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.nome")
+                .andExpect(jsonPath("$.name")
                         .value("Missão para ativação"))
                 .andExpect(jsonPath("$.rank").value("B"))
                 .andExpect(jsonPath("$.status")
@@ -785,7 +787,7 @@ class MissionControllerTest {
                 missaoAtivada.getStatus()
         );
 
-        assertEquals("Missão para ativação", missaoAtivada.getNome());
+        assertEquals("Missão para ativação", missaoAtivada.getName());
         assertEquals(Rank.B, missaoAtivada.getRank());
     }
 
@@ -821,7 +823,7 @@ class MissionControllerTest {
                 missaoSalva.getStatus()
         );
 
-        assertEquals("Missão já disponível", missaoSalva.getNome());
+        assertEquals("Missão já disponível", missaoSalva.getName());
         assertEquals(Rank.C, missaoSalva.getRank());
     }
 
@@ -860,7 +862,7 @@ class MissionControllerTest {
         assertEquals(statusInicial, missaoSalva.getStatus());
         assertEquals(
                 "Missão com ativação proibida",
-                missaoSalva.getNome()
+                missaoSalva.getName()
         );
         assertEquals(Rank.A, missaoSalva.getRank());
     }
@@ -923,9 +925,9 @@ class MissionControllerTest {
                 ))
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.nome")
+                .andExpect(jsonPath("$.name")
                         .value("Missão de reconhecimento"))
-                .andExpect(jsonPath("$.nome").isString())
+                .andExpect(jsonPath("$.name").isString())
                 .andExpect(jsonPath("$.rank").value("A"))
                 .andExpect(jsonPath("$.rank").isString())
                 .andExpect(jsonPath("$.status").value("DISPONIVEL"))
@@ -976,7 +978,7 @@ class MissionControllerTest {
 
         MissionModel missao = new MissionModel();
 
-        missao.setNome(nome);
+        missao.setName(nome);
         missao.setRank(rank);
         missao.setStatus(status);
 

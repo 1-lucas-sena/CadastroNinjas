@@ -50,14 +50,14 @@ public class MissionController {
     })
 
     @GetMapping
-    public ResponseEntity<Page<MissionResponseDTO>> listarMissoes(
+    public ResponseEntity<Page<MissionResponseDTO>> listMissions(
             @ParameterObject
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
 
-        Page<MissionResponseDTO> missoes =
-                missionService.listarMissoes(pageable);
+        Page<MissionResponseDTO> missions =
+                missionService.listMissions(pageable);
 
-        return ResponseEntity.ok(missoes);
+        return ResponseEntity.ok(missions);
     }
 
 
@@ -80,13 +80,13 @@ public class MissionController {
     })
 
     @GetMapping("/{id}")
-    public ResponseEntity<MissionResponseDTO> listarMissaoPorId(
+    public ResponseEntity<MissionResponseDTO> getMissionById(
             @PathVariable Long id) {
 
-        MissionResponseDTO missao =
-                missionService.listarMissoesPorId(id);
+        MissionResponseDTO mission =
+                missionService.getMissionById(id);
 
-        return ResponseEntity.ok(missao);
+        return ResponseEntity.ok(mission);
     }
 
     // =========================
@@ -109,14 +109,14 @@ public class MissionController {
             )
     })
     @PostMapping
-    public ResponseEntity<MissionResponseDTO> criarMissao(
-            @Valid @RequestBody MissionRequestDTO missaoDTO) {
+    public ResponseEntity<MissionResponseDTO> createMission(
+            @Valid @RequestBody MissionRequestDTO missionRequest) {
 
-        MissionResponseDTO novaMissao =
-                missionService.criarMissao(missaoDTO);
+        MissionResponseDTO createdMission =
+                missionService.createMission(missionRequest);
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(novaMissao);
+                .body(createdMission);
     }
 
     @Operation(
@@ -140,14 +140,14 @@ public class MissionController {
             )
     })
     @PutMapping("/{id}")
-    public ResponseEntity<MissionResponseDTO> atualizarMissao(
+    public ResponseEntity<MissionResponseDTO> updateMission(
             @PathVariable Long id,
-            @Valid @RequestBody MissionRequestDTO missaoDTO) {
+            @Valid @RequestBody MissionRequestDTO missionRequest) {
 
-        MissionResponseDTO missaoAtualizada =
-                missionService.atualizarMissao(id, missaoDTO);
+        MissionResponseDTO updatedMission =
+                missionService.updateMission(id, missionRequest);
 
-        return ResponseEntity.ok(missaoAtualizada);
+        return ResponseEntity.ok(updatedMission);
     }
 
     @Operation(
@@ -172,10 +172,10 @@ public class MissionController {
             )
     })
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletarMissao(
+    public ResponseEntity<Void> deleteMission(
             @PathVariable Long id) {
 
-        missionService.deletarMissao(id);
+        missionService.deleteMission(id);
 
         return ResponseEntity.noContent().build();
     }
@@ -205,12 +205,12 @@ public class MissionController {
             )
     })
     @PatchMapping("/{id}/ativar")
-    public ResponseEntity<MissionResponseDTO> ativarMissao(
+    public ResponseEntity<MissionResponseDTO> activateMission(
             @PathVariable Long id) {
 
-        MissionResponseDTO missaoAtivada =
-                missionService.ativarMissao(id);
+        MissionResponseDTO activatedMission =
+                missionService.activateMission(id);
 
-        return ResponseEntity.ok(missaoAtivada);
+        return ResponseEntity.ok(activatedMission);
     }
 }

@@ -358,7 +358,7 @@ class MissionStatusServiceTest {
 
         // ARRANGE - Criar uma missão apenas em memória
         MissionModel missao = new MissionModel();
-        missao.setNome("Missão sem transação");
+        missao.setName("Missão sem transação");
         missao.setRank(Rank.B);
         missao.setStatus(MissionStatus.DISPONIVEL);
 
@@ -530,7 +530,7 @@ class MissionStatusServiceTest {
             MissionStatus status) {
 
         MissionModel missao = new MissionModel();
-        missao.setNome(nome);
+        missao.setName(nome);
         missao.setRank(rank);
         missao.setStatus(status);
 

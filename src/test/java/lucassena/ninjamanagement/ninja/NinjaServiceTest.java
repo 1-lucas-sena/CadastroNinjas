@@ -672,7 +672,7 @@ class NinjaServiceTest {
 
         // ARRANGE - Criar missão disponível
         MissionModel missao = new MissionModel();
-        missao.setNome("Missão para promoção");
+        missao.setName("Missão para promoção");
         missao.setRank(Rank.B);
         missao.setStatus(MissionStatus.DISPONIVEL);
         missao = missionRepository.saveAndFlush(missao);
@@ -735,7 +735,7 @@ class NinjaServiceTest {
 
         // ARRANGE
         MissionModel missao = new MissionModel();
-        missao.setNome("Missão para rebaixamento");
+        missao.setName("Missão para rebaixamento");
         missao.setRank(Rank.B);
         missao.setStatus(MissionStatus.EM_ANDAMENTO);
         missao = missionRepository.saveAndFlush(missao);
@@ -797,7 +797,7 @@ class NinjaServiceTest {
 
         // ARRANGE
         MissionModel missao = new MissionModel();
-        missao.setNome("Missão para atualização");
+        missao.setName("Missão para atualização");
         missao.setRank(Rank.B);
         missao.setStatus(MissionStatus.EM_ANDAMENTO);
         missao = missionRepository.saveAndFlush(missao);

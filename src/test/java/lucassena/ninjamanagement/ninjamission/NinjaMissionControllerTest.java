@@ -67,7 +67,7 @@ class NinjaMissionControllerTest {
             MissionStatus status) {
 
         MissionModel missao = new MissionModel();
-        missao.setNome(nome);
+        missao.setName(nome);
         missao.setRank(rank);
         missao.setStatus(status);
 
@@ -1148,7 +1148,7 @@ class NinjaMissionControllerTest {
         mockMvc.perform(patch("/missoes/{id}/inativar", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.nome").value("Missão disponível"))
+                .andExpect(jsonPath("$.name").value("Missão disponível"))
                 .andExpect(jsonPath("$.rank").value("B"))
                 .andExpect(jsonPath("$.status").value("INATIVA"));
 
@@ -1342,7 +1342,7 @@ class NinjaMissionControllerTest {
         mockMvc.perform(patch("/missoes/{id}/concluir", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.nome").value("Missão de resgate"))
+                .andExpect(jsonPath("$.name").value("Missão de resgate"))
                 .andExpect(jsonPath("$.rank").value("B"))
                 .andExpect(jsonPath("$.status").value("CONCLUIDA"));
 
@@ -1475,7 +1475,7 @@ class NinjaMissionControllerTest {
         assertEquals(statusInicial, missaoSalva.getStatus());
         assertEquals(
                 "Missão com conclusão proibida",
-                missaoSalva.getNome()
+                missaoSalva.getName()
         );
         assertEquals(Rank.A, missaoSalva.getRank());
     }
@@ -1542,7 +1542,7 @@ class NinjaMissionControllerTest {
         mockMvc.perform(patch("/missoes/{id}/concluir", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.nome")
+                .andExpect(jsonPath("$.name")
                         .value("Missão especial de reconhecimento"))
                 .andExpect(jsonPath("$.rank").value("S"))
                 .andExpect(jsonPath("$.status").value("CONCLUIDA"));
@@ -1557,7 +1557,7 @@ class NinjaMissionControllerTest {
 
         assertEquals(
                 "Missão especial de reconhecimento",
-                missaoSalva.getNome()
+                missaoSalva.getName()
         );
 
         assertEquals(Rank.S, missaoSalva.getRank());

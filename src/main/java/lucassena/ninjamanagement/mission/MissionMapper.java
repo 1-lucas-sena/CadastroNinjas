@@ -6,25 +6,25 @@ import org.springframework.stereotype.Component;
 @Component
 public class MissionMapper {
 
-    public MissionModel map(MissionRequestDTO missoesDTO) {
+    public MissionModel map(MissionRequestDTO missionRequest) {
 
-        MissionModel missionModel = new MissionModel();
+        MissionModel mission = new MissionModel();
 
-        missionModel.setNome(missoesDTO.getNome());
-        missionModel.setRank(missoesDTO.getRank());
+        mission.setName(missionRequest.getName());
+        mission.setRank(missionRequest.getRank());
 
-        return missionModel;
+        return mission;
     }
 
-    public MissionResponseDTO map(MissionModel missionModel) {
+    public MissionResponseDTO map(MissionModel mission) {
 
-        MissionResponseDTO missoesDTO = new MissionResponseDTO();
+        MissionResponseDTO missionResponse = new MissionResponseDTO();
 
-        missoesDTO.setId(missionModel.getId());
-        missoesDTO.setNome(missionModel.getNome());
-        missoesDTO.setRank(missionModel.getRank());
-        missoesDTO.setStatus(missionModel.getStatus());
+        missionResponse.setId(mission.getId());
+        missionResponse.setName(mission.getName());
+        missionResponse.setRank(mission.getRank());
+        missionResponse.setStatus(mission.getStatus());
 
-        return missoesDTO;
+        return missionResponse;
     }
 }
