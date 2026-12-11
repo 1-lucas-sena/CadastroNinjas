@@ -186,7 +186,7 @@ class GlobalExceptionHandlerTest {
 
         // ACT
         ResponseEntity<ErrorResponse> resposta =
-                handler.tratarViolacaoDeIntegridade(excecao);
+                handler.handleDataIntegrityViolation(excecao);
 
         // ASSERT
         assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
@@ -359,7 +359,7 @@ class GlobalExceptionHandlerTest {
 
         // ACT
         ResponseEntity<ValidationErrorResponse> resposta =
-                handler.tratarErroDeValidacao(exception);
+                handler.handleValidationError(exception);
 
         // ASSERT
         assertEquals(HttpStatus.BAD_REQUEST, resposta.getStatusCode());
@@ -405,7 +405,7 @@ class GlobalExceptionHandlerTest {
 
         // ACT
         ResponseEntity<ValidationErrorResponse> resposta =
-                handler.tratarErroDeValidacao(exception);
+                handler.handleValidationError(exception);
 
         // ASSERT
         assertEquals(HttpStatus.BAD_REQUEST, resposta.getStatusCode());
@@ -448,7 +448,7 @@ class GlobalExceptionHandlerTest {
 
         // ACT
         ResponseEntity<ErrorResponse> resposta =
-                handler.tratarViolacaoDeIntegridade(exception);
+                handler.handleDataIntegrityViolation(exception);
 
         // ASSERT
         assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
@@ -489,7 +489,7 @@ class GlobalExceptionHandlerTest {
 
         // ACT
         ResponseEntity<ErrorResponse> resposta =
-                handler.tratarViolacaoDeIntegridade(exception);
+                handler.handleDataIntegrityViolation(exception);
 
         // ASSERT
         assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());

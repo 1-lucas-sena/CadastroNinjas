@@ -35,7 +35,7 @@ public class MissionStatusService {
             MissionModel mission) {
 
         return ninja.getRank()
-                .eMaiorOuIgual(mission.getRank());
+                .isGreaterThanOrEqualTo(mission.getRank());
     }
 
     // =========================

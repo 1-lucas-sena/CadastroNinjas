@@ -7,7 +7,7 @@ public enum Rank {
     A,
     S;
 
-    public boolean eMaiorOuIgual(Rank outro) {
+    public boolean isGreaterThanOrEqualTo(Rank outro) {
         return this.ordinal() >= outro.ordinal();
     }
 }

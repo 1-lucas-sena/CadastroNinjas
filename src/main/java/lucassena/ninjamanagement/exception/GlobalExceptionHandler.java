@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> tratarRecursoNaoEncontrado(
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(
             ResourceNotFoundException exception) {
 
         ErrorResponse error = new ErrorResponse(
@@ -38,21 +38,21 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ValidationErrorResponse> tratarErroDeValidacao(
+    public ResponseEntity<ValidationErrorResponse> handleValidationError(
             MethodArgumentNotValidException exception) {
 
-        Map<String, String> erros = new HashMap<>();
+        Map<String, String> errors = new HashMap<>();
 
         exception.getBindingResult()
                 .getFieldErrors()
                 .forEach(error -> {
-                    String mensagem = error.getDefaultMessage();
+                    String message = error.getDefaultMessage();
 
-                    erros.merge(
+                    errors.merge(
                             error.getField(),
-                            mensagem != null ? mensagem : "Valor inválido",
-                            (mensagemAtual, novaMensagem) ->
-                                    mensagemAtual + "; " + novaMensagem
+                            message != null ? message : "Valor inválido",
+                            (currentMessage, newMessage) ->
+                                    currentMessage + "; " + newMessage
                     );
                 });
 
@@ -63,7 +63,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST.value(),
                 HttpStatus.BAD_REQUEST.getReasonPhrase(),
                 "Erro de validação",
-                erros
+                errors
         );
 
         return ResponseEntity
@@ -73,34 +73,34 @@ public class GlobalExceptionHandler {
 
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ErrorResponse> tratarViolacaoDeIntegridade(
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException exception) {
 
-        String mensagem =
+        String message =
                 "Operação não permitida devido a uma restrição de integridade dos dados";
 
-        Throwable causa = exception;
+        Throwable cause = exception;
 
-        while (causa != null) {
+        while (cause != null) {
 
-            if (causa instanceof ConstraintViolationException violacao) {
+            if (cause instanceof ConstraintViolationException violation) {
 
-                String nomeRestricao = violacao.getConstraintName();
+                String constraintName = violation.getConstraintName();
 
-                if ("uk_ninja_email".equalsIgnoreCase(nomeRestricao)) {
-                    mensagem = "Email já cadastrado";
+                if ("uk_ninja_email".equalsIgnoreCase(constraintName)) {
+                    message = "Email já cadastrado";
                     break;
                 }
             }
 
-            causa = causa.getCause();
+            cause = cause.getCause();
         }
 
         ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
                 HttpStatus.CONFLICT.value(),
                 HttpStatus.CONFLICT.getReasonPhrase(),
-                mensagem
+                message
         );
 
         return ResponseEntity
@@ -111,47 +111,47 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
-            HttpMessageNotReadableException ex) {
+            HttpMessageNotReadableException exception) {
 
-        Throwable cause = ex.getCause();
+        Throwable cause = exception.getCause();
 
         if (cause instanceof InvalidFormatException invalidFormatException
                 && invalidFormatException.getTargetType().isEnum()) {
 
             Class<?> enumClass = invalidFormatException.getTargetType();
 
-            String valoresPermitidos = Arrays.stream(enumClass.getEnumConstants())
+            String allowedValues = Arrays.stream(enumClass.getEnumConstants())
                     .map(Object::toString)
                     .collect(Collectors.joining(", "));
 
-            String mensagem = String.format(
+            String message = String.format(
                     "Valor inválido para %s. Valores permitidos: %s.",
                     enumClass.getSimpleName(),
-                    valoresPermitidos
+                    allowedValues
             );
 
-            ErrorResponse erro = new ErrorResponse(
+            ErrorResponse error = new ErrorResponse(
                     LocalDateTime.now(),
                     HttpStatus.BAD_REQUEST.value(),
                     "Bad Request",
-                    mensagem
+                    message
             );
 
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(erro);
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
         }
 
-        ErrorResponse erro = new ErrorResponse(
+        ErrorResponse error = new ErrorResponse(
                 LocalDateTime.now(),
                 HttpStatus.BAD_REQUEST.value(),
                 "Bad Request",
                 "JSON inválido ou malformado."
         );
 
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(erro);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
     @ExceptionHandler(BusinessRuleException.class)
-    public ResponseEntity<ErrorResponse> tratarRegraDeNegocio(
+    public ResponseEntity<ErrorResponse> handleBusinessRuleViolation(
             BusinessRuleException exception) {
 
         ErrorResponse error = new ErrorResponse(
@@ -168,7 +168,7 @@ public class GlobalExceptionHandler {
 
 
     @ExceptionHandler(PropertyReferenceException.class)
-    public ResponseEntity<ErrorResponse> tratarOrdenacaoInvalida(
+    public ResponseEntity<ErrorResponse> handleInvalidSortProperty(
             PropertyReferenceException exception) {
 
         ErrorResponse error = new ErrorResponse(
