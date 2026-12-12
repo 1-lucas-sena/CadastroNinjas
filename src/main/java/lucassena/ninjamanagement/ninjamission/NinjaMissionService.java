@@ -113,7 +113,7 @@ public class NinjaMissionService {
 
         validateMissionForAssignment(newMission);
 
-        if (currentMission.getStatus() == MissionStatus.EM_ANDAMENTO
+        if (currentMission.getStatus() == MissionStatus.IN_PROGRESS
                 && missionStatusService.isNinjaQualifiedForMission(
                 ninja, currentMission)
                 && !hasAnotherQualifiedNinja(ninja, currentMission)) {
@@ -160,12 +160,12 @@ public class NinjaMissionService {
 
         MissionModel mission = findMissionById(id);
 
-        if (mission.getStatus() == MissionStatus.CONCLUIDA) {
+        if (mission.getStatus() == MissionStatus.COMPLETED) {
             throw new BusinessRuleException(
                     "Não é possível inativar uma missão concluída");
         }
 
-        mission.setStatus(MissionStatus.INATIVA);
+        mission.setStatus(MissionStatus.INACTIVE);
 
         removeAllMissionAssignments(mission.getId());
 
@@ -184,12 +184,12 @@ public class NinjaMissionService {
 
         MissionModel mission = findMissionById(id);
 
-        if (mission.getStatus() != MissionStatus.EM_ANDAMENTO) {
+        if (mission.getStatus() != MissionStatus.IN_PROGRESS) {
             throw new BusinessRuleException(
                     "Só é possível concluir uma missão em andamento");
         }
 
-        mission.setStatus(MissionStatus.CONCLUIDA);
+        mission.setStatus(MissionStatus.COMPLETED);
 
         removeAllMissionAssignments(mission.getId());
 
@@ -222,12 +222,12 @@ public class NinjaMissionService {
     private void validateMissionForAssignment(
             MissionModel mission) {
 
-        if (mission.getStatus() == MissionStatus.INATIVA) {
+        if (mission.getStatus() == MissionStatus.INACTIVE) {
             throw new BusinessRuleException(
                     "Não é possível atribuir ninja a uma missão inativa");
         }
 
-        if (mission.getStatus() == MissionStatus.CONCLUIDA) {
+        if (mission.getStatus() == MissionStatus.COMPLETED) {
             throw new BusinessRuleException(
                     "Não é possível atribuir ninja a uma missão concluída");
         }

@@ -1,8 +1,8 @@
 package lucassena.ninjamanagement.mission;
 
 public enum MissionStatus {
-    DISPONIVEL,
-    EM_ANDAMENTO,
-    INATIVA,
-    CONCLUIDA
+    AVAILABLE,
+    IN_PROGRESS,
+    INACTIVE,
+    COMPLETED
 }

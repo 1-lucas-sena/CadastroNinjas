@@ -60,7 +60,7 @@ public class MissionService {
 
         MissionModel mission = missionMapper.map(missionDTO);
 
-        mission.setStatus(MissionStatus.DISPONIVEL);
+        mission.setStatus(MissionStatus.AVAILABLE);
 
         MissionModel savedMission =
                 missionRepository.save(mission);
@@ -108,12 +108,12 @@ public class MissionService {
 
         MissionModel mission = findById(id);
 
-        if (mission.getStatus() != MissionStatus.INATIVA) {
+        if (mission.getStatus() != MissionStatus.INACTIVE) {
             throw new BusinessRuleException(
                     "Só é possível ativar uma missão inativa");
         }
 
-        mission.setStatus(MissionStatus.DISPONIVEL);
+        mission.setStatus(MissionStatus.AVAILABLE);
 
         MissionModel activatedMission =
                 missionRepository.save(mission);

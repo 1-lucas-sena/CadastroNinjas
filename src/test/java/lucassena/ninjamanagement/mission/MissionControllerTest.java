@@ -52,13 +52,13 @@ class MissionControllerTest {
         MissionModel missao1 = criarMissao(
                 "Missão de resgate",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         MissionModel missao2 = criarMissao(
                 "Missão de reconhecimento",
                 Rank.A,
-                MissionStatus.INATIVA
+                MissionStatus.INACTIVE
         );
 
         // ACT + ASSERT
@@ -96,19 +96,19 @@ class MissionControllerTest {
         criarMissao(
                 "Missão Zeta",
                 Rank.S,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         criarMissao(
                 "Missão Alfa",
                 Rank.B,
-                MissionStatus.INATIVA
+                MissionStatus.INACTIVE
         );
 
         criarMissao(
                 "Missão Beta",
                 Rank.A,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         // ACT + ASSERT - Primeira página
@@ -169,7 +169,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de proteção",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -184,7 +184,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.name")
                         .value("Missão de proteção"))
                 .andExpect(jsonPath("$.rank").value("A"))
-                .andExpect(jsonPath("$.status").value("DISPONIVEL"));
+                    .andExpect(jsonPath("$.status").value("AVAILABLE"));
     }
 
     @Test
@@ -238,7 +238,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.name").value("Missão de resgate"))
                 .andExpect(jsonPath("$.rank").value("B"))
-                .andExpect(jsonPath("$.status").value("DISPONIVEL"));
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
 
         // ASSERT - Confirmar persistência
         entityManager.flush();
@@ -258,7 +258,7 @@ class MissionControllerTest {
 
         assertEquals(Rank.B, missaoSalva.getRank());
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoSalva.getStatus()
         );
     }
@@ -282,7 +282,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.name").value("Missão de alto risco"))
                 .andExpect(jsonPath("$.rank").value("S"))
-                .andExpect(jsonPath("$.status").value("DISPONIVEL"));
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
 
         // ASSERT - Confirmar persistência
         entityManager.flush();
@@ -297,7 +297,7 @@ class MissionControllerTest {
 
         assertEquals(Rank.S, missaoSalva.getRank());
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoSalva.getStatus()
         );
     }
@@ -370,7 +370,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão original",
                 Rank.D,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -390,7 +390,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.name").value("Missão atualizada"))
                 .andExpect(jsonPath("$.rank").value("A"))
-                .andExpect(jsonPath("$.status").value("DISPONIVEL"));
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
 
         // ASSERT - Confirmar persistência
         entityManager.flush();
@@ -403,7 +403,7 @@ class MissionControllerTest {
         assertEquals("Missão atualizada", missaoAtualizada.getName());
         assertEquals(Rank.A, missaoAtualizada.getRank());
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
     }
@@ -450,7 +450,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão original",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -484,7 +484,7 @@ class MissionControllerTest {
         assertEquals("Missão original", missaoSalva.getName());
         assertEquals(Rank.B, missaoSalva.getRank());
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoSalva.getStatus()
         );
     }
@@ -496,7 +496,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de rank alto",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = new NinjaModel();
@@ -527,7 +527,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.name")
                         .value("Missão com exigência reduzida"))
                 .andExpect(jsonPath("$.rank").value("C"))
-                .andExpect(jsonPath("$.status").value("EM_ANDAMENTO"));
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
 
         // ASSERT - Confirmar persistência
         entityManager.flush();
@@ -543,7 +543,7 @@ class MissionControllerTest {
 
         assertEquals(Rank.C, missaoAtualizada.getRank());
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -562,7 +562,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de exigência baixa",
                 Rank.C,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja = new NinjaModel();
@@ -593,7 +593,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.name")
                         .value("Missão com exigência maior"))
                 .andExpect(jsonPath("$.rank").value("A"))
-                .andExpect(jsonPath("$.status").value("DISPONIVEL"));
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
 
         // ASSERT - Confirmar persistência
         entityManager.flush();
@@ -609,7 +609,7 @@ class MissionControllerTest {
 
         assertEquals(Rank.A, missaoAtualizada.getRank());
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -629,7 +629,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão para exclusão",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -663,7 +663,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão com ninja vinculado",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = new NinjaModel();
@@ -701,7 +701,7 @@ class MissionControllerTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoSalva.getStatus()
         );
 
@@ -759,7 +759,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão para ativação",
                 Rank.B,
-                MissionStatus.INATIVA
+                MissionStatus.INACTIVE
         );
 
         Long missaoId = missao.getId();
@@ -772,7 +772,7 @@ class MissionControllerTest {
                         .value("Missão para ativação"))
                 .andExpect(jsonPath("$.rank").value("B"))
                 .andExpect(jsonPath("$.status")
-                        .value("DISPONIVEL"));
+                        .value("AVAILABLE"));
 
         // ASSERT - Confirmar persistência no banco
         entityManager.flush();
@@ -783,7 +783,7 @@ class MissionControllerTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtivada.getStatus()
         );
 
@@ -798,7 +798,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão já disponível",
                 Rank.C,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -819,7 +819,7 @@ class MissionControllerTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoSalva.getStatus()
         );
 
@@ -830,7 +830,7 @@ class MissionControllerTest {
     @ParameterizedTest
     @EnumSource(
             value = MissionStatus.class,
-            names = {"EM_ANDAMENTO", "CONCLUIDA"}
+            names = {"IN_PROGRESS", "COMPLETED"}
     )
     void naoDeveAtivarMissaoEmAndamentoOuConcluida(
             MissionStatus statusInicial) throws Exception {
@@ -912,7 +912,7 @@ class MissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de reconhecimento",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -930,7 +930,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.name").isString())
                 .andExpect(jsonPath("$.rank").value("A"))
                 .andExpect(jsonPath("$.rank").isString())
-                .andExpect(jsonPath("$.status").value("DISPONIVEL"))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"))
                 .andExpect(jsonPath("$.status").isString());
     }
 

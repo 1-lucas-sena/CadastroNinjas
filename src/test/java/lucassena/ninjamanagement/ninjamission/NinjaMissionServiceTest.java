@@ -43,7 +43,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão de teste",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -72,7 +72,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -91,7 +91,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão de Rank A",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -120,7 +120,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -139,7 +139,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão de remoção",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -156,7 +156,7 @@ class NinjaMissionServiceTest {
 
         // Confirmar a pré-condição
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missao.getId())
                         .orElseThrow()
                         .getStatus()
@@ -178,7 +178,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -192,7 +192,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão com dois ninjas",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -214,7 +214,7 @@ class NinjaMissionServiceTest {
 
         // Confirmar a pré-condição
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missao.getId())
                         .orElseThrow()
                         .getStatus()
@@ -240,7 +240,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -259,11 +259,11 @@ class NinjaMissionServiceTest {
 
         // ARRANGE
         MissionModel missaoOriginal = criarMissao(
-                "Missão original", Rank.B, MissionStatus.DISPONIVEL
+                "Missão original", Rank.B, MissionStatus.AVAILABLE
         );
 
         MissionModel missaoDestino = criarMissao(
-                "Missão destino", Rank.A, MissionStatus.DISPONIVEL
+                "Missão destino", Rank.A, MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -280,7 +280,7 @@ class NinjaMissionServiceTest {
         Long missaoDestinoId = missaoDestino.getId();
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoOriginal.getId())
                         .orElseThrow().getStatus()
         );
@@ -318,12 +318,12 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 originalAtualizada.getStatus()
         );
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 destinoAtualizada.getStatus()
         );
     }
@@ -334,12 +334,12 @@ class NinjaMissionServiceTest {
         // ARRANGE
         MissionModel missaoOriginal = criarMissao(
                 "Missão original de transferência",
-                Rank.B, MissionStatus.DISPONIVEL
+                Rank.B, MissionStatus.AVAILABLE
         );
 
         MissionModel missaoDestino = criarMissao(
                 "Missão destino de transferência",
-                Rank.A, MissionStatus.DISPONIVEL
+                Rank.A, MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -363,7 +363,7 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoOriginal.getId())
                         .orElseThrow().getStatus()
         );
@@ -402,12 +402,12 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 originalAtualizada.getStatus()
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 destinoAtualizada.getStatus()
         );
     }
@@ -423,7 +423,7 @@ class NinjaMissionServiceTest {
         );
 
         MissionModel missaoDestino = criarMissao(
-                "Missão destino", Rank.B, MissionStatus.DISPONIVEL
+                "Missão destino", Rank.B, MissionStatus.AVAILABLE
         );
 
         Long ninjaId = ninja.getId();
@@ -454,7 +454,7 @@ class NinjaMissionServiceTest {
         assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 destinoAtualizada.getStatus()
         );
     }
@@ -465,7 +465,7 @@ class NinjaMissionServiceTest {
         // ARRANGE
         MissionModel missao = criarMissao(
                 "Missão de origem e destino",
-                Rank.B, MissionStatus.DISPONIVEL
+                Rank.B, MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -480,7 +480,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninjaId, missaoId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoId)
                         .orElseThrow().getStatus()
         );
@@ -515,7 +515,7 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
     }
@@ -526,12 +526,12 @@ class NinjaMissionServiceTest {
         // ARRANGE
         MissionModel missaoOriginal = criarMissao(
                 "Missão original ativa",
-                Rank.B, MissionStatus.DISPONIVEL
+                Rank.B, MissionStatus.AVAILABLE
         );
 
         MissionModel missaoDestino = criarMissao(
                 "Missão destino inativa",
-                Rank.A, MissionStatus.INATIVA
+                Rank.A, MissionStatus.INACTIVE
         );
 
         NinjaModel ninja = criarNinja(
@@ -547,7 +547,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninjaId, missaoOriginalId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoOriginalId)
                         .orElseThrow().getStatus()
         );
@@ -585,12 +585,12 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 originalAtualizada.getStatus()
         );
 
         assertEquals(
-                MissionStatus.INATIVA,
+                MissionStatus.INACTIVE,
                 destinoAtualizada.getStatus()
         );
 
@@ -605,12 +605,12 @@ class NinjaMissionServiceTest {
         // ARRANGE
         MissionModel missaoOriginal = criarMissao(
                 "Missão original para transferência",
-                Rank.B, MissionStatus.DISPONIVEL
+                Rank.B, MissionStatus.AVAILABLE
         );
 
         MissionModel missaoDestino = criarMissao(
                 "Missão destino concluída",
-                Rank.A, MissionStatus.CONCLUIDA
+                Rank.A, MissionStatus.COMPLETED
         );
 
         NinjaModel ninja = criarNinja(
@@ -626,7 +626,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninjaId, missaoOriginalId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoOriginalId)
                         .orElseThrow().getStatus()
         );
@@ -664,12 +664,12 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 originalAtualizada.getStatus()
         );
 
         assertEquals(
-                MissionStatus.CONCLUIDA,
+                MissionStatus.COMPLETED,
                 destinoAtualizada.getStatus()
         );
 
@@ -685,7 +685,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão de exclusão",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -701,7 +701,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninjaId, missaoId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoId)
                         .orElseThrow().getStatus()
         );
@@ -720,7 +720,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -734,7 +734,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão com dois ninjas para exclusão",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -759,7 +759,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninja2Id, missaoId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoId)
                         .orElseThrow().getStatus()
         );
@@ -789,7 +789,7 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -803,7 +803,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão para inativação",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -828,7 +828,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninja2Id, missaoId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoId)
                         .orElseThrow().getStatus()
         );
@@ -853,7 +853,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.INATIVA,
+                MissionStatus.INACTIVE,
                 missaoAtualizada.getStatus()
         );
 
@@ -873,7 +873,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão já concluída",
                 Rank.B,
-                MissionStatus.CONCLUIDA
+                MissionStatus.COMPLETED
         );
 
         Long missaoId = missao.getId();
@@ -897,7 +897,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.CONCLUIDA,
+                MissionStatus.COMPLETED,
                 missaoAtualizada.getStatus()
         );
 
@@ -911,7 +911,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão para conclusão",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -936,7 +936,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninja2Id, missaoId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoId)
                         .orElseThrow().getStatus()
         );
@@ -961,7 +961,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.CONCLUIDA,
+                MissionStatus.COMPLETED,
                 missaoAtualizada.getStatus()
         );
 
@@ -981,7 +981,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão disponível",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -1005,7 +1005,7 @@ class NinjaMissionServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -1019,7 +1019,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão inativa para atribuição",
                 Rank.B,
-                MissionStatus.INATIVA
+                MissionStatus.INACTIVE
         );
 
         NinjaModel ninja = criarNinja(
@@ -1055,7 +1055,7 @@ class NinjaMissionServiceTest {
         assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
-                MissionStatus.INATIVA,
+                MissionStatus.INACTIVE,
                 missaoAtualizada.getStatus()
         );
 
@@ -1069,7 +1069,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão concluída para atribuição",
                 Rank.B,
-                MissionStatus.CONCLUIDA
+                MissionStatus.COMPLETED
         );
 
         NinjaModel ninja = criarNinja(
@@ -1105,7 +1105,7 @@ class NinjaMissionServiceTest {
         assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
-                MissionStatus.CONCLUIDA,
+                MissionStatus.COMPLETED,
                 missaoAtualizada.getStatus()
         );
 
@@ -1119,13 +1119,13 @@ class NinjaMissionServiceTest {
         MissionModel missaoOriginal = criarMissao(
                 "Missão original do ninja",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         MissionModel segundaMissao = criarMissao(
                 "Segunda missão",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -1142,7 +1142,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninjaId, missaoOriginalId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoOriginalId)
                         .orElseThrow().getStatus()
         );
@@ -1180,12 +1180,12 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 originalAtualizada.getStatus()
         );
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 segundaAtualizada.getStatus()
         );
 
@@ -1235,7 +1235,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão inativa",
                 Rank.B,
-                MissionStatus.INATIVA
+                MissionStatus.INACTIVE
         );
 
         Long missaoId = missao.getId();
@@ -1258,7 +1258,7 @@ class NinjaMissionServiceTest {
                 .findById(missaoId).orElseThrow();
 
         assertEquals(
-                MissionStatus.INATIVA,
+                MissionStatus.INACTIVE,
                 missaoAtualizada.getStatus()
         );
 
@@ -1272,7 +1272,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão já concluída",
                 Rank.B,
-                MissionStatus.CONCLUIDA
+                MissionStatus.COMPLETED
         );
 
         Long missaoId = missao.getId();
@@ -1295,7 +1295,7 @@ class NinjaMissionServiceTest {
                 .findById(missaoId).orElseThrow();
 
         assertEquals(
-                MissionStatus.CONCLUIDA,
+                MissionStatus.COMPLETED,
                 missaoAtualizada.getStatus()
         );
 
@@ -1339,13 +1339,13 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão já inativa",
                 Rank.B,
-                MissionStatus.INATIVA
+                MissionStatus.INACTIVE
         );
 
         Long missaoId = missao.getId();
 
         assertEquals(
-                MissionStatus.INATIVA,
+                MissionStatus.INACTIVE,
                 missao.getStatus()
         );
 
@@ -1362,7 +1362,7 @@ class NinjaMissionServiceTest {
                 .findById(missaoId).orElseThrow();
 
         assertEquals(
-                MissionStatus.INATIVA,
+                MissionStatus.INACTIVE,
                 missaoAtualizada.getStatus()
         );
 
@@ -1376,7 +1376,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão para ninja inexistente",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -1399,7 +1399,7 @@ class NinjaMissionServiceTest {
                 .findById(missaoId).orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -1464,7 +1464,7 @@ class NinjaMissionServiceTest {
         MissionModel missaoDestino = criarMissao(
                 "Missão destino para ninja inexistente",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoDestinoId = missaoDestino.getId();
@@ -1487,7 +1487,7 @@ class NinjaMissionServiceTest {
                 .findById(missaoDestinoId).orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 destinoAtualizada.getStatus()
         );
 
@@ -1501,7 +1501,7 @@ class NinjaMissionServiceTest {
         MissionModel missaoOriginal = criarMissao(
                 "Missão original válida",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -1517,7 +1517,7 @@ class NinjaMissionServiceTest {
         ninjaMissionService.assignMission(ninjaId, missaoOriginalId);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoOriginalId)
                         .orElseThrow().getStatus()
         );
@@ -1551,7 +1551,7 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -1631,7 +1631,7 @@ class NinjaMissionServiceTest {
         MissionModel missao = criarMissao(
                 "Missão com ninja não qualificado restante",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninjaQualificado = criarNinja(
@@ -1665,7 +1665,7 @@ class NinjaMissionServiceTest {
 
         // Confirmar que a missão está em andamento
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(missaoId)
                         .orElseThrow()
                         .getStatus()
@@ -1692,7 +1692,7 @@ class NinjaMissionServiceTest {
 
         // Missão volta a ficar disponível
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -1770,13 +1770,13 @@ class NinjaMissionServiceTest {
         MissionModel missaoOrigem = new MissionModel();
         missaoOrigem.setName("Missão de origem");
         missaoOrigem.setRank(Rank.B);
-        missaoOrigem.setStatus(MissionStatus.EM_ANDAMENTO);
+        missaoOrigem.setStatus(MissionStatus.IN_PROGRESS);
         missaoOrigem = missionRepository.saveAndFlush(missaoOrigem);
 
         MissionModel missaoDestino = new MissionModel();
         missaoDestino.setName("Missão de destino");
         missaoDestino.setRank(Rank.C);
-        missaoDestino.setStatus(MissionStatus.DISPONIVEL);
+        missaoDestino.setStatus(MissionStatus.AVAILABLE);
         missaoDestino = missionRepository.saveAndFlush(missaoDestino);
 
         NinjaModel ninjaQualificado = new NinjaModel();
@@ -1831,12 +1831,12 @@ class NinjaMissionServiceTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 origemAtualizada.getStatus()
         );
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 destinoAtualizada.getStatus()
         );
     }

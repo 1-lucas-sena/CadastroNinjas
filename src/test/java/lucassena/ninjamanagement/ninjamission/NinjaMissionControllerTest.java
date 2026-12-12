@@ -89,7 +89,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de resgate",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long ninjaId = ninja.getId();
@@ -132,7 +132,7 @@ class NinjaMissionControllerTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
     }
@@ -151,7 +151,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de alto risco",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long ninjaId = ninja.getId();
@@ -188,7 +188,7 @@ class NinjaMissionControllerTest {
         );
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
     }
@@ -207,13 +207,13 @@ class NinjaMissionControllerTest {
         MissionModel missaoAtual = criarMissao(
                 "Missão atual",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         MissionModel novaMissao = criarMissao(
                 "Nova missão",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         ninja.setMission(missaoAtual);
@@ -251,7 +251,7 @@ class NinjaMissionControllerTest {
         );
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missionRepository.findById(novaMissaoId)
                         .orElseThrow()
                         .getStatus()
@@ -265,7 +265,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão disponível",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -299,7 +299,7 @@ class NinjaMissionControllerTest {
         );
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missionRepository.findById(missaoId)
                         .orElseThrow()
                         .getStatus()
@@ -357,7 +357,7 @@ class NinjaMissionControllerTest {
     @ParameterizedTest
     @EnumSource(
             value = MissionStatus.class,
-            names = {"INATIVA", "CONCLUIDA"}
+            names = {"INACTIVE", "COMPLETED"}
     )
     void naoDeveAtribuirMissaoInativaOuConcluida(MissionStatus statusInicial) throws Exception {
 
@@ -379,7 +379,7 @@ class NinjaMissionControllerTest {
         Long missaoId = missao.getId();
 
         String mensagemEsperada =
-                statusInicial == MissionStatus.INATIVA
+                statusInicial == MissionStatus.INACTIVE
                         ? "Não é possível atribuir ninja a uma missão inativa"
                         : "Não é possível atribuir ninja a uma missão concluída";
 
@@ -420,7 +420,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de reconhecimento",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -460,7 +460,7 @@ class NinjaMissionControllerTest {
         assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
     }
@@ -472,7 +472,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de resgate",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja = criarNinja(
@@ -511,7 +511,7 @@ class NinjaMissionControllerTest {
         assertNull(ninjaAtualizado.getMission());
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
     }
@@ -523,7 +523,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão em equipe",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninjaRemovido = criarNinja(
@@ -585,7 +585,7 @@ class NinjaMissionControllerTest {
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
     }
@@ -668,13 +668,13 @@ class NinjaMissionControllerTest {
         MissionModel missaoOrigem = criarMissao(
                 "Missão de origem",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         MissionModel missaoDestino = criarMissao(
                 "Missão de destino",
                 Rank.C,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -725,12 +725,12 @@ class NinjaMissionControllerTest {
         );
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 origemAtualizada.getStatus()
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 destinoAtualizada.getStatus()
         );
     }
@@ -742,13 +742,13 @@ class NinjaMissionControllerTest {
         MissionModel origem = criarMissao(
                 "Missão de origem",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         MissionModel destino = criarMissao(
                 "Missão de destino",
                 Rank.C,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninjaTransferido = criarNinja(
@@ -804,14 +804,14 @@ class NinjaMissionControllerTest {
         assertEquals(origemId, restante.getMission().getId());
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(origemId)
                         .orElseThrow()
                         .getStatus()
         );
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(destinoId)
                         .orElseThrow()
                         .getStatus()
@@ -825,13 +825,13 @@ class NinjaMissionControllerTest {
         MissionModel origem = criarMissao(
                 "Missão em andamento",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         MissionModel destino = criarMissao(
                 "Nova missão",
                 Rank.C,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -873,14 +873,14 @@ class NinjaMissionControllerTest {
         assertEquals(origemId, ninjaSalvo.getMission().getId());
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missionRepository.findById(origemId)
                         .orElseThrow()
                         .getStatus()
         );
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missionRepository.findById(destinoId)
                         .orElseThrow()
                         .getStatus()
@@ -901,7 +901,7 @@ class NinjaMissionControllerTest {
         MissionModel destino = criarMissao(
                 "Missão de destino",
                 Rank.C,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long ninjaId = ninja.getId();
@@ -937,7 +937,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão atual",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja = criarNinja(
@@ -979,7 +979,7 @@ class NinjaMissionControllerTest {
     @ParameterizedTest
     @EnumSource(
             value = MissionStatus.class,
-            names = {"INATIVA", "CONCLUIDA"}
+            names = {"INACTIVE", "COMPLETED"}
     )
     void naoDeveTransferirNinjaParaMissaoInativaOuConcluida(MissionStatus statusDestino) throws Exception {
 
@@ -987,7 +987,7 @@ class NinjaMissionControllerTest {
         MissionModel origem = criarMissao(
                 "Missão de origem",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         MissionModel destino = criarMissao(
@@ -1011,7 +1011,7 @@ class NinjaMissionControllerTest {
         Long destinoId = destino.getId();
 
         String mensagemEsperada =
-                statusDestino == MissionStatus.INATIVA
+                statusDestino == MissionStatus.INACTIVE
                         ? "Não é possível atribuir ninja a uma missão inativa"
                         : "Não é possível atribuir ninja a uma missão concluída";
 
@@ -1051,7 +1051,7 @@ class NinjaMissionControllerTest {
         MissionModel destino = criarMissao(
                 "Missão de destino",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long destinoId = destino.getId();
@@ -1085,7 +1085,7 @@ class NinjaMissionControllerTest {
         MissionModel origem = criarMissao(
                 "Missão atual",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja = criarNinja(
@@ -1139,7 +1139,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão disponível",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -1150,7 +1150,7 @@ class NinjaMissionControllerTest {
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.name").value("Missão disponível"))
                 .andExpect(jsonPath("$.rank").value("B"))
-                .andExpect(jsonPath("$.status").value("INATIVA"));
+                .andExpect(jsonPath("$.status").value("INACTIVE"));
 
         // ASSERT - Confirmar persistência
         entityManager.flush();
@@ -1160,7 +1160,7 @@ class NinjaMissionControllerTest {
                 .findById(missaoId)
                 .orElseThrow();
 
-        assertEquals(MissionStatus.INATIVA, missaoSalva.getStatus());
+        assertEquals(MissionStatus.INACTIVE, missaoSalva.getStatus());
     }
 
     @Test
@@ -1170,7 +1170,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão em andamento",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -1201,7 +1201,7 @@ class NinjaMissionControllerTest {
         mockMvc.perform(patch("/missoes/{id}/inativar", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
-                .andExpect(jsonPath("$.status").value("INATIVA"));
+                .andExpect(jsonPath("$.status").value("INACTIVE"));
 
         // ASSERT
         entityManager.flush();
@@ -1216,7 +1216,7 @@ class NinjaMissionControllerTest {
         NinjaModel ninja2Salvo = ninjaRepository
                 .findById(ninja2Id).orElseThrow();
 
-        assertEquals(MissionStatus.INATIVA, missaoSalva.getStatus());
+        assertEquals(MissionStatus.INACTIVE, missaoSalva.getStatus());
         assertNull(ninja1Salvo.getMission());
         assertNull(ninja2Salvo.getMission());
 
@@ -1230,7 +1230,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão sem participantes",
                 Rank.C,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         Long missaoId = missao.getId();
@@ -1240,14 +1240,14 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(patch("/missoes/{id}/inativar", missaoId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("INATIVA"));
+                .andExpect(jsonPath("$.status").value("INACTIVE"));
 
         // ASSERT
         entityManager.flush();
         entityManager.clear();
 
         assertEquals(
-                MissionStatus.INATIVA,
+                MissionStatus.INACTIVE,
                 missionRepository.findById(missaoId)
                         .orElseThrow()
                         .getStatus()
@@ -1263,7 +1263,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão concluída",
                 Rank.A,
-                MissionStatus.CONCLUIDA
+                MissionStatus.COMPLETED
         );
 
         Long missaoId = missao.getId();
@@ -1283,7 +1283,7 @@ class NinjaMissionControllerTest {
         MissionModel missaoSalva = missionRepository
                 .findById(missaoId).orElseThrow();
 
-        assertEquals(MissionStatus.CONCLUIDA, missaoSalva.getStatus());
+        assertEquals(MissionStatus.COMPLETED, missaoSalva.getStatus());
     }
 
     @Test
@@ -1322,7 +1322,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão de resgate",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja = criarNinja(
@@ -1344,7 +1344,7 @@ class NinjaMissionControllerTest {
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.name").value("Missão de resgate"))
                 .andExpect(jsonPath("$.rank").value("B"))
-                .andExpect(jsonPath("$.status").value("CONCLUIDA"));
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
 
         // ASSERT - Confirmar persistência
         entityManager.flush();
@@ -1359,7 +1359,7 @@ class NinjaMissionControllerTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.CONCLUIDA,
+                MissionStatus.COMPLETED,
                 missaoSalva.getStatus()
         );
 
@@ -1373,7 +1373,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão em equipe",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -1413,14 +1413,14 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(patch("/missoes/{id}/concluir", missaoId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CONCLUIDA"));
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
 
         // ASSERT
         entityManager.flush();
         entityManager.clear();
 
         assertEquals(
-                MissionStatus.CONCLUIDA,
+                MissionStatus.COMPLETED,
                 missionRepository.findById(missaoId)
                         .orElseThrow()
                         .getStatus()
@@ -1443,7 +1443,7 @@ class NinjaMissionControllerTest {
     @ParameterizedTest
     @EnumSource(
             value = MissionStatus.class,
-            names = {"DISPONIVEL", "INATIVA", "CONCLUIDA"}
+            names = {"AVAILABLE", "INACTIVE", "COMPLETED"}
     )
     void naoDeveConcluirMissaoQueNaoEstaEmAndamento(MissionStatus statusInicial) throws Exception {
 
@@ -1523,7 +1523,7 @@ class NinjaMissionControllerTest {
         MissionModel missao = criarMissao(
                 "Missão especial de reconhecimento",
                 Rank.S,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja = criarNinja(
@@ -1545,7 +1545,7 @@ class NinjaMissionControllerTest {
                 .andExpect(jsonPath("$.name")
                         .value("Missão especial de reconhecimento"))
                 .andExpect(jsonPath("$.rank").value("S"))
-                .andExpect(jsonPath("$.status").value("CONCLUIDA"));
+                .andExpect(jsonPath("$.status").value("COMPLETED"));
 
         // ASSERT - Verificar persistência
         entityManager.flush();
@@ -1561,7 +1561,7 @@ class NinjaMissionControllerTest {
         );
 
         assertEquals(Rank.S, missaoSalva.getRank());
-        assertEquals(MissionStatus.CONCLUIDA, missaoSalva.getStatus());
+        assertEquals(MissionStatus.COMPLETED, missaoSalva.getStatus());
 
         assertFalse(
                 ninjaRepository.existsByMission_Id(missaoId)

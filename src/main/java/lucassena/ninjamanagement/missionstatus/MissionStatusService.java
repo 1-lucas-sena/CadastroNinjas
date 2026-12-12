@@ -45,8 +45,8 @@ public class MissionStatusService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void reevaluateStatus(MissionModel mission) {
 
-        if (mission.getStatus() == MissionStatus.INATIVA
-                || mission.getStatus() == MissionStatus.CONCLUIDA) {
+        if (mission.getStatus() == MissionStatus.INACTIVE
+                || mission.getStatus() == MissionStatus.COMPLETED) {
             return;
         }
 
@@ -58,9 +58,9 @@ public class MissionStatusService {
                         isNinjaQualifiedForMission(ninja, mission));
 
         if (hasQualifiedNinja) {
-            mission.setStatus(MissionStatus.EM_ANDAMENTO);
+            mission.setStatus(MissionStatus.IN_PROGRESS);
         } else {
-            mission.setStatus(MissionStatus.DISPONIVEL);
+            mission.setStatus(MissionStatus.AVAILABLE);
         }
 
         missionRepository.save(mission);

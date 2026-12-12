@@ -674,7 +674,7 @@ class NinjaServiceTest {
         MissionModel missao = new MissionModel();
         missao.setName("Missão para promoção");
         missao.setRank(Rank.B);
-        missao.setStatus(MissionStatus.DISPONIVEL);
+        missao.setStatus(MissionStatus.AVAILABLE);
         missao = missionRepository.saveAndFlush(missao);
 
         // Criar ninja inicialmente não qualificado
@@ -692,7 +692,7 @@ class NinjaServiceTest {
         ninjaRepository.saveAndFlush(ninja);
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missao.getStatus()
         );
 
@@ -722,7 +722,7 @@ class NinjaServiceTest {
         assertEquals(Rank.A, ninjaAtualizado.getRank());
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -737,7 +737,7 @@ class NinjaServiceTest {
         MissionModel missao = new MissionModel();
         missao.setName("Missão para rebaixamento");
         missao.setRank(Rank.B);
-        missao.setStatus(MissionStatus.EM_ANDAMENTO);
+        missao.setStatus(MissionStatus.IN_PROGRESS);
         missao = missionRepository.saveAndFlush(missao);
 
         NinjaModel ninja = criarNinja(
@@ -754,7 +754,7 @@ class NinjaServiceTest {
         ninjaRepository.saveAndFlush(ninja);
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missao.getStatus()
         );
 
@@ -783,7 +783,7 @@ class NinjaServiceTest {
         assertEquals(Rank.D, ninjaAtualizado.getRank());
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -799,7 +799,7 @@ class NinjaServiceTest {
         MissionModel missao = new MissionModel();
         missao.setName("Missão para atualização");
         missao.setRank(Rank.B);
-        missao.setStatus(MissionStatus.EM_ANDAMENTO);
+        missao.setStatus(MissionStatus.IN_PROGRESS);
         missao = missionRepository.saveAndFlush(missao);
 
         NinjaModel ninja = criarNinja(
@@ -854,7 +854,7 @@ class NinjaServiceTest {
         assertEquals(missaoId, ninjaAtualizado.getMission().getId());
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
     }

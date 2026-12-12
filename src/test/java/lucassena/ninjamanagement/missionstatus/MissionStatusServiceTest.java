@@ -99,7 +99,7 @@ class MissionStatusServiceTest {
         MissionModel missao = criarMissao(
                 "Missão com ninja qualificado",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -126,7 +126,7 @@ class MissionStatusServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -140,7 +140,7 @@ class MissionStatusServiceTest {
         MissionModel missao = criarMissao(
                 "Missão sem ninja qualificado",
                 Rank.A,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja = criarNinja(
@@ -167,7 +167,7 @@ class MissionStatusServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -182,7 +182,7 @@ class MissionStatusServiceTest {
         MissionModel missao = criarMissao(
                 "Missão sem ninjas",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         Long missaoId = missao.getId();
@@ -202,7 +202,7 @@ class MissionStatusServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
@@ -216,7 +216,7 @@ class MissionStatusServiceTest {
         MissionModel missao = criarMissao(
                 "Missão inativa",
                 Rank.B,
-                MissionStatus.INATIVA
+                MissionStatus.INACTIVE
         );
 
         NinjaModel ninja = criarNinja(
@@ -243,7 +243,7 @@ class MissionStatusServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.INATIVA,
+                MissionStatus.INACTIVE,
                 missaoAtualizada.getStatus()
         );
 
@@ -257,7 +257,7 @@ class MissionStatusServiceTest {
         MissionModel missao = criarMissao(
                 "Missão concluída",
                 Rank.B,
-                MissionStatus.CONCLUIDA
+                MissionStatus.COMPLETED
         );
 
         NinjaModel ninja = criarNinja(
@@ -284,7 +284,7 @@ class MissionStatusServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.CONCLUIDA,
+                MissionStatus.COMPLETED,
                 missaoAtualizada.getStatus()
         );
 
@@ -298,7 +298,7 @@ class MissionStatusServiceTest {
         MissionModel missao = criarMissao(
                 "Missão com múltiplos ninjas",
                 Rank.B,
-                MissionStatus.DISPONIVEL
+                MissionStatus.AVAILABLE
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -342,7 +342,7 @@ class MissionStatusServiceTest {
                 .orElseThrow();
 
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -360,7 +360,7 @@ class MissionStatusServiceTest {
         MissionModel missao = new MissionModel();
         missao.setName("Missão sem transação");
         missao.setRank(Rank.B);
-        missao.setStatus(MissionStatus.DISPONIVEL);
+        missao.setStatus(MissionStatus.AVAILABLE);
 
         // ACT + ASSERT - Verificar exigência de transação
         assertThrows(
@@ -370,7 +370,7 @@ class MissionStatusServiceTest {
 
         // O status não deve ter sido alterado
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missao.getStatus()
         );
     }
@@ -382,7 +382,7 @@ class MissionStatusServiceTest {
         MissionModel missao = criarMissao(
                 "Missão em andamento com ninja qualificado",
                 Rank.B,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja = criarNinja(
@@ -400,7 +400,7 @@ class MissionStatusServiceTest {
 
         // Confirmar a situação inicial
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missao.getStatus()
         );
 
@@ -421,7 +421,7 @@ class MissionStatusServiceTest {
 
         // Missão permanece em andamento
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missaoAtualizada.getStatus()
         );
 
@@ -441,7 +441,7 @@ class MissionStatusServiceTest {
         MissionModel missao = criarMissao(
                 "Missão sem qualificados restantes",
                 Rank.A,
-                MissionStatus.EM_ANDAMENTO
+                MissionStatus.IN_PROGRESS
         );
 
         NinjaModel ninja1 = criarNinja(
@@ -469,7 +469,7 @@ class MissionStatusServiceTest {
 
         // Confirmar a situação inicial
         assertEquals(
-                MissionStatus.EM_ANDAMENTO,
+                MissionStatus.IN_PROGRESS,
                 missao.getStatus()
         );
 
@@ -499,7 +499,7 @@ class MissionStatusServiceTest {
 
         // Missão volta a ficar disponível
         assertEquals(
-                MissionStatus.DISPONIVEL,
+                MissionStatus.AVAILABLE,
                 missaoAtualizada.getStatus()
         );
 
