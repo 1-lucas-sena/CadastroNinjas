@@ -1,4 +1,3 @@
-````
 # CadastroDeNinjas
 
 [![Java 21](https://img.shields.io/badge/Java-21-blue?logo=openjdk)](https://www.java.com/)
@@ -61,44 +60,46 @@ A hierarquia dos ranks é: `D < C < B < A < S`.
 
 ### Status das missões
 
-- Toda missão é criada com status `DISPONIVEL`.
-- Após a reavaliação, uma missão `DISPONIVEL` ou `EM_ANDAMENTO` fica `EM_ANDAMENTO` se possuir pelo menos um ninja qualificado.
-- Uma missão `EM_ANDAMENTO` retorna para `DISPONIVEL` quando deixa de possuir ninjas qualificados.
+Os valores do enum `MissionStatus` são `AVAILABLE`, `IN_PROGRESS`, `INACTIVE` e `COMPLETED` e são utilizados nas respostas JSON e na persistência.
+
+- Toda missão é criada com status `AVAILABLE`.
+- Após a reavaliação, uma missão `AVAILABLE` ou `IN_PROGRESS` fica `IN_PROGRESS` se possuir pelo menos um ninja qualificado.
+- Uma missão `IN_PROGRESS` retorna para `AVAILABLE` quando deixa de possuir ninjas qualificados.
 - O status é reavaliado após atribuições, remoções, transferências e exclusões de ninjas, além de alterações nos ranks de ninjas ou missões.
-- Apenas missões com status `DISPONIVEL` ou `EM_ANDAMENTO` podem receber ninjas.
+- Apenas missões com status `AVAILABLE` ou `IN_PROGRESS` podem receber ninjas.
 
 ```mermaid
 stateDiagram-v2
     direction LR
 
-    [*] --> DISPONIVEL : Criação
+    [*] --> AVAILABLE : Criação
 
-    DISPONIVEL --> EM_ANDAMENTO : Ninja qualificado
-    EM_ANDAMENTO --> DISPONIVEL : Sem ninja qualificado
+    AVAILABLE --> IN_PROGRESS : Ninja qualificado
+    IN_PROGRESS --> AVAILABLE : Sem ninja qualificado
 
-    DISPONIVEL --> INATIVA : Inativar
-    EM_ANDAMENTO --> INATIVA : Inativar
+    AVAILABLE --> INACTIVE : Inativar
+    IN_PROGRESS --> INACTIVE : Inativar
 
-    INATIVA --> DISPONIVEL : Ativar
+    INACTIVE --> AVAILABLE : Ativar
 
-    EM_ANDAMENTO --> CONCLUIDA : Concluir
-    CONCLUIDA --> [*]
+    IN_PROGRESS --> COMPLETED : Concluir
+    COMPLETED --> [*]
 ```
 
-O diagrama mostra as principais transições e não é exaustivo. A reavaliação não altera missões `INATIVA` ou `CONCLUIDA`.
+O diagrama mostra as principais transições e não é exaustivo. A reavaliação não altera missões `INACTIVE` ou `COMPLETED`.
 
 ### Associação e transferência
 
 - Um ninja pode estar vinculado a, no máximo, uma missão por vez.
 - Para mudar de missão, o ninja deve remover seu vínculo atual ou realizar uma transferência.
 - Uma transferência deve ter como destino uma missão diferente da atual e apta a receber ninjas.
-- Não é permitido transferir o último ninja qualificado de uma missão `EM_ANDAMENTO` quando isso deixaria a missão sem outro ninja qualificado.
+- Não é permitido transferir o último ninja qualificado de uma missão `IN_PROGRESS` quando isso deixaria a missão sem outro ninja qualificado.
 
 ### Inativação, ativação e conclusão
 
-- **Inativar:** permitido para missões que não estejam `CONCLUIDA`. A operação remove os vínculos dos ninjas com a missão.
-- **Ativar:** permitido apenas para missões `INATIVA`, alterando seu status para `DISPONIVEL`.
-- **Concluir:** permitido apenas para missões `EM_ANDAMENTO`. A operação remove os vínculos dos ninjas com a missão.
+- **Inativar:** permitido para missões que não estejam `COMPLETED`. A operação remove os vínculos dos ninjas com a missão.
+- **Ativar:** permitido apenas para missões `INACTIVE`, alterando seu status para `AVAILABLE`.
+- **Concluir:** permitido apenas para missões `IN_PROGRESS`. A operação remove os vínculos dos ninjas com a missão.
 - Uma missão só pode ser excluída quando não possui ninjas vinculados.
 
 ### Unicidade de e-mail
@@ -156,7 +157,9 @@ As propriedades comuns do Spring Boot, JPA e Flyway estão no `application.prope
 
 O `application.properties` define `spring.profiles.default=postgres`: na ausência de um perfil ativo explícito, a API seleciona PostgreSQL. É possível selecionar `h2` ou `test` explicitamente, sem alterar os demais ambientes. A senha do PostgreSQL continua obrigatória e deve ser fornecida por variável de ambiente ou pelas configurações do Docker Compose.
 
-A estrutura inicial está em `V1__cria_tabelas_iniciais.sql`, que cria `tb_cadastro`, `tb_missoes`, a chave estrangeira, o índice de associação e a restrição `uk_ninja_email`. A antiga sequência V1/V2/V3 foi consolidada em uma única V1 durante a preparação do projeto, utilizando um H2 descartável. A migration foi aplicada com sucesso tanto no H2 quanto no PostgreSQL 17, incluindo no Testcontainers.
+A estrutura inicial está em `V1__cria_tabelas_iniciais.sql`, que cria `tb_cadastro`, `tb_missoes`, a chave estrangeira, o índice de associação e a restrição `uk_ninja_email`. A migration `V2__translate_mission_status.sql` converte os valores persistidos de `DISPONIVEL`, `EM_ANDAMENTO`, `INATIVA` e `CONCLUIDA` para `AVAILABLE`, `IN_PROGRESS`, `INACTIVE` e `COMPLETED`, respectivamente. A V2 foi aplicada com sucesso no PostgreSQL local existente, sem recriar tabelas nem apagar o cadastro de ninja. A antiga sequência V1/V2/V3 de uma fase anterior do projeto havia sido consolidada em uma única V1 durante a preparação do ambiente; a V2 atual é uma nova migration, posterior àquela consolidação.
+
+**Compatibilidade de esquema:** os nomes físicos das tabelas e colunas (`tb_missoes`, `tb_cadastro`, `nome`, `idade` e `missoes_id`) são mantidos por compatibilidade. Os nomes Java e os campos JSON da API são `name`, `age` e `missionId`, conforme os DTOs.
 
 **Atenção ao histórico Flyway:** bancos existentes que já aplicaram as migrations antigas não devem reutilizar essa V1 modificada sem uma estratégia controlada de migração ou recriação. Depois de aplicada em bancos persistentes, a V1 não deve ser editada; futuras alterações devem ser feitas em novas versões de migration.
 
@@ -320,17 +323,17 @@ A documentação OpenAPI apresenta o título **CadastroDeNinjas API**, versão `
 | `POST` | `/ninjas` | Cadastrar ninja |
 | `PUT` | `/ninjas/{id}` | Atualizar ninja |
 | `DELETE` | `/ninjas/{id}` | Excluir ninja |
-| `GET` | `/missoes` | Listar missões |
-| `GET` | `/missoes/{id}` | Consultar missão por ID |
-| `POST` | `/missoes` | Cadastrar missão |
-| `PUT` | `/missoes/{id}` | Atualizar missão |
-| `DELETE` | `/missoes/{id}` | Excluir missão |
-| `PATCH` | `/missoes/{id}/ativar` | Ativar missão |
-| `PATCH` | `/ninjas/{ninjaId}/missoes/{missaoId}` | Atribuir missão a um ninja |
-| `DELETE` | `/ninjas/{ninjaId}/missao` | Remover missão de um ninja |
-| `PATCH` | `/ninjas/{ninjaId}/transferencias/{novaMissaoId}` | Transferir ninja para outra missão |
-| `PATCH` | `/missoes/{id}/inativar` | Inativar missão |
-| `PATCH` | `/missoes/{id}/concluir` | Concluir missão |
+| `GET` | `/missions` | Listar missões |
+| `GET` | `/missions/{id}` | Consultar missão por ID |
+| `POST` | `/missions` | Cadastrar missão |
+| `PUT` | `/missions/{id}` | Atualizar missão |
+| `DELETE` | `/missions/{id}` | Excluir missão |
+| `PATCH` | `/missions/{id}/activate` | Ativar missão |
+| `PATCH` | `/ninjas/{ninjaId}/missions/{missionId}` | Atribuir missão a um ninja |
+| `DELETE` | `/ninjas/{ninjaId}/mission` | Remover missão de um ninja |
+| `PATCH` | `/ninjas/{ninjaId}/transfers/{newMissionId}` | Transferir ninja para outra missão |
+| `PATCH` | `/missions/{id}/deactivate` | Inativar missão |
+| `PATCH` | `/missions/{id}/complete` | Concluir missão |
 
 
 ## Paginação e ordenação
@@ -340,7 +343,7 @@ Os endpoints de listagem de ninjas e missões oferecem suporte à paginação e 
 ### Endpoints
 
 - `GET /ninjas`
-- `GET /missoes`
+- `GET /missions`
 
 ### Parâmetros disponíveis
 
@@ -361,20 +364,20 @@ GET /ninjas?page=0&size=10
 Listar a segunda página de ninjas, com três registros por página, em ordem alfabética:
 
 ```http
-GET /ninjas?page=1&size=3&sort=nome,asc
+GET /ninjas?page=1&size=3&sort=name,asc
 ```
 
 Listar a primeira página de missões, ordenadas pelo nome:
 
 ```http
-GET /missoes?page=0&size=5&sort=nome,asc
+GET /missions?page=0&size=5&sort=name,asc
 ```
 
 ### Limite e validação da ordenação
 
 O tamanho padrão é de **10 registros por página**, com limite máximo de **50**. Se `size` for maior que 50, a API aplica automaticamente `size=50` e retorna `200 OK`.
 
-Os endpoints aceitam ordenação por propriedades válidas das entidades. Uma propriedade inexistente, como em `GET /ninjas?sort=campoInexistente,asc`, retorna `400 Bad Request`, com uma mensagem como:
+Os endpoints aceitam ordenação por propriedades Java válidas das entidades (por exemplo, `name`, não pela coluna SQL `nome`). Uma propriedade inexistente, como em `GET /ninjas?sort=campoInexistente,asc`, retorna `400 Bad Request`, com uma mensagem como:
 
 ```json
 {
@@ -393,26 +396,26 @@ As listagens de ninjas e missões utilizam o `PagedModel` do Spring Data, config
 
 A resposta contém o campo `content`, com os registros da página solicitada, e o objeto `page`, que reúne os metadados da paginação.
 
-Exemplo ilustrativo de uma resposta de `GET /ninjas?page=0&size=2&sort=nome,asc`:
+Exemplo ilustrativo de uma resposta de `GET /ninjas?page=0&size=2&sort=name,asc`:
 
 ```json
 {
   "content": [
     {
       "id": 1,
-      "nome": "Naruto",
+      "name": "Naruto",
       "email": "naruto@konoha.com",
-      "idade": 17,
+      "age": 17,
       "rank": "A",
-      "missaoId": null
+      "missionId": null
     },
     {
       "id": 2,
-      "nome": "Sasuke",
+      "name": "Sasuke",
       "email": "sasuke@konoha.com",
-      "idade": 18,
+      "age": 18,
       "rank": "S",
-      "missaoId": null
+      "missionId": null
     }
   ],
   "page": {
@@ -474,9 +477,9 @@ Content-Type: application/json
 
 ```json
 {
-  "nome": "Naruto Uzumaki",
+  "name": "Naruto Uzumaki",
   "email": "naruto@konoha.com",
-  "idade": 17,
+  "age": 17,
   "rank": "A"
 }
 ```
@@ -486,15 +489,15 @@ Content-Type: application/json
 ```json
 {
   "id": 1,
-  "nome": "Naruto Uzumaki",
+  "name": "Naruto Uzumaki",
   "email": "naruto@konoha.com",
-  "idade": 17,
+  "age": 17,
   "rank": "A",
-  "missaoId": null
+  "missionId": null
 }
 ```
 
-O campo `missaoId` representa a missão associada ao ninja. Quando não existe associação, o valor é `null`.
+O campo `missionId` representa a missão associada ao ninja. Quando não existe associação, o valor é `null`.
 
 O e-mail é normalizado antes de ser armazenado, utilizando letras minúsculas e removendo espaços nas extremidades.
 
@@ -503,13 +506,13 @@ O e-mail é normalizado antes de ser armazenado, utilizando letras minúsculas e
 **Requisição**
 
 ```http
-POST /missoes
+POST /missions
 Content-Type: application/json
 ```
 
 ```json
 {
-  "nome": "Proteger a Vila da Folha",
+  "name": "Proteger a Vila da Folha",
   "rank": "B"
 }
 ```
@@ -519,20 +522,20 @@ Content-Type: application/json
 ```json
 {
   "id": 1,
-  "nome": "Proteger a Vila da Folha",
+  "name": "Proteger a Vila da Folha",
   "rank": "B",
-  "status": "DISPONIVEL"
+  "status": "AVAILABLE"
 }
 ```
 
-Toda missão é criada com status `DISPONIVEL`.
+Toda missão é criada com status `AVAILABLE`.
 
 ### Atribuir uma missão a um ninja
 
 **Requisição**
 
 ```http
-PATCH /ninjas/1/missoes/1
+PATCH /ninjas/1/missions/1
 ```
 
 **Resposta de sucesso, HTTP 200 OK**
@@ -540,15 +543,15 @@ PATCH /ninjas/1/missoes/1
 ```json
 {
   "id": 1,
-  "nome": "Naruto Uzumaki",
+  "name": "Naruto Uzumaki",
   "email": "naruto@konoha.com",
-  "idade": 17,
+  "age": 17,
   "rank": "A",
-  "missaoId": 1
+  "missionId": 1
 }
 ```
 
-Como o ninja possui rank `A` e a missão exige rank `B`, ele é considerado qualificado. A missão passa automaticamente para `EM_ANDAMENTO`.
+Como o ninja possui rank `A` e a missão exige rank `B`, ele é considerado qualificado. A missão passa automaticamente para `IN_PROGRESS`.
 
 
 ### Exemplo de erro de validação
@@ -564,9 +567,9 @@ Content-Type: application/json
 
 ```json
 {
-  "nome": "ab",
+  "name": "ab",
   "email": "email-invalido",
-  "idade": -5,
+  "age": -5,
   "rank": "A"
 }
 ```
@@ -580,9 +583,9 @@ Content-Type: application/json
   "error": "Bad Request",
   "message": "Erro de validação",
   "errors": {
-    "nome": "Nome deve ter entre 3 e 100 caracteres",
+    "name": "Nome deve ter entre 3 e 100 caracteres",
     "email": "Email deve ser válido",
-    "idade": "Idade deve ser maior que zero"
+    "age": "Idade deve ser maior que zero"
   }
 }
 ```
@@ -602,9 +605,9 @@ Content-Type: application/json
 
 ```json
 {
-  "nome": "Outro Ninja",
+  "name": "Outro Ninja",
   "email": "naruto@konoha.com",
-  "idade": 20,
+  "age": 20,
   "rank": "C"
 }
 ```
@@ -725,19 +728,24 @@ CadastroNinjas/
 ├── src/
 │   ├── main/
 │   │   ├── java/
-│   │   │   └── lucassena/CadastroDeNinjas/
+│   │   │   └── lucassena/ninjamanagement/
+│   │   │       ├── actuator/
 │   │   │       ├── config/
-│   │   │       ├── exceptions/
-│   │   │       ├── missaoStatus/
-│   │   │       ├── missoes/
-│   │   │       ├── ninjaMissao/
-│   │   │       ├── ninjas/
-│   │   │       └── util/
+│   │   │       ├── exception/
+│   │   │       ├── integration/
+│   │   │       ├── mission/
+│   │   │       ├── missionstatus/
+│   │   │       ├── ninja/
+│   │   │       ├── ninjamission/
+│   │   │       ├── util/
+│   │   │       └── NinjaManagementApplication.java
 │   │   └── resources/
 │   │       ├── application.properties
 │   │       ├── application-h2.properties
 │   │       ├── application-postgres.properties
 │   │       └── db/migrations/
+│   │           ├── V1__cria_tabelas_iniciais.sql
+│   │           └── V2__translate_mission_status.sql
 │   └── test/
 │       ├── java/ (inclui integration/PostgresIntegrationTest.java e actuator/ActuatorHealthTest.java)
 │       └── resources/
@@ -747,5 +755,3 @@ CadastroNinjas/
 ├── pom.xml
 └── README.md
 ```
-
-````
