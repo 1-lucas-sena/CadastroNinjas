@@ -19,7 +19,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 
 
 @RestController
-@RequestMapping("/missoes")
+@RequestMapping("/missions")
 
 @Tag(
         name = "Missões",
@@ -95,7 +95,7 @@ public class MissionController {
 
     @Operation(
             summary = "Cadastrar missão",
-            description = "Cadastra uma nova missão, validando nome e rank. Toda missão é criada com status DISPONIVEL."
+            description = "Cadastra uma nova missão, validando nome e rank. Toda missão é criada com status AVAILABLE."
     )
     @ApiResponses(value = {
             @ApiResponse(
@@ -186,7 +186,7 @@ public class MissionController {
 
     @Operation(
             summary = "Ativar missão",
-            description = "Ativa uma missão com status INATIVA, alterando seu status para DISPONIVEL. Missões com outros status não podem ser ativadas."
+            description = "Ativa uma missão com status INACTIVE, alterando seu status para AVAILABLE. Missões com outros status não podem ser ativadas."
     )
     @ApiResponses(value = {
             @ApiResponse(
@@ -204,7 +204,7 @@ public class MissionController {
                     content = @Content
             )
     })
-    @PatchMapping("/{id}/ativar")
+    @PatchMapping("/{id}/activate")
     public ResponseEntity<MissionResponseDTO> activateMission(
             @PathVariable Long id) {
 

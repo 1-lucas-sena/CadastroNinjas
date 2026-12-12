@@ -98,7 +98,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/missoes/{missaoId}",
+                                "/ninjas/{ninjaId}/missions/{missionId}",
                                 ninjaId,
                                 missaoId
                         )
@@ -160,7 +160,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/missoes/{missaoId}",
+                                "/ninjas/{ninjaId}/missions/{missionId}",
                                 ninjaId,
                                 missaoId
                         )
@@ -226,7 +226,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/missoes/{missaoId}",
+                                "/ninjas/{ninjaId}/missions/{missionId}",
                                 ninjaId,
                                 novaMissaoId
                         )
@@ -283,7 +283,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/missoes/{missaoId}",
+                                "/ninjas/{ninjaId}/missions/{missionId}",
                                 ninjaIdInexistente,
                                 missaoId
                         )
@@ -332,7 +332,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/missoes/{missaoId}",
+                                "/ninjas/{ninjaId}/missions/{missionId}",
                                 ninjaId,
                                 missaoIdInexistente
                         )
@@ -386,7 +386,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/missoes/{missaoId}",
+                                "/ninjas/{ninjaId}/missions/{missionId}",
                                 ninjaId,
                                 missaoId
                         )
@@ -437,7 +437,7 @@ class NinjaMissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(delete("/ninjas/{ninjaId}/missao", ninjaId))
+        mockMvc.perform(delete("/ninjas/{ninjaId}/mission", ninjaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaId))
                 .andExpect(jsonPath("$.name").value("Konohamaru Sarutobi"))
@@ -489,7 +489,7 @@ class NinjaMissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(delete("/ninjas/{ninjaId}/missao", ninjaId))
+        mockMvc.perform(delete("/ninjas/{ninjaId}/mission", ninjaId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaId))
                 .andExpect(jsonPath("$.missionId").value(
@@ -552,7 +552,7 @@ class NinjaMissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        delete("/ninjas/{ninjaId}/missao", ninjaRemovidoId)
+                        delete("/ninjas/{ninjaId}/mission", ninjaRemovidoId)
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ninjaRemovidoId))
@@ -606,7 +606,7 @@ class NinjaMissionControllerTest {
         assertNull(ninja.getMission());
 
         // ACT + ASSERT
-        mockMvc.perform(delete("/ninjas/{ninjaId}/missao", ninjaId))
+        mockMvc.perform(delete("/ninjas/{ninjaId}/mission", ninjaId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message")
@@ -642,7 +642,7 @@ class NinjaMissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        delete("/ninjas/{ninjaId}/missao", ninjaIdInexistente)
+                        delete("/ninjas/{ninjaId}/mission", ninjaIdInexistente)
                 )
                 .andExpect(status().isNotFound());
 
@@ -694,7 +694,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/transferencias/{novaMissaoId}",
+                                "/ninjas/{ninjaId}/transfers/{newMissionId}",
                                 ninjaId,
                                 destinoId
                         )
@@ -779,7 +779,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/transferencias/{novaMissaoId}",
+                                "/ninjas/{ninjaId}/transfers/{newMissionId}",
                                 ninjaId,
                                 destinoId
                         )
@@ -851,7 +851,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/transferencias/{novaMissaoId}",
+                                "/ninjas/{ninjaId}/transfers/{newMissionId}",
                                 ninjaId,
                                 destinoId
                         )
@@ -910,7 +910,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/transferencias/{novaMissaoId}",
+                                "/ninjas/{ninjaId}/transfers/{newMissionId}",
                                 ninjaId,
                                 destinoId
                         )
@@ -956,7 +956,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/transferencias/{novaMissaoId}",
+                                "/ninjas/{ninjaId}/transfers/{newMissionId}",
                                 ninjaId,
                                 missaoId
                         )
@@ -1018,7 +1018,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/transferencias/{novaMissaoId}",
+                                "/ninjas/{ninjaId}/transfers/{newMissionId}",
                                 ninjaId,
                                 destinoId
                         )
@@ -1067,7 +1067,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/transferencias/{novaMissaoId}",
+                                "/ninjas/{ninjaId}/transfers/{newMissionId}",
                                 ninjaIdInexistente,
                                 destinoId
                         )
@@ -1114,7 +1114,7 @@ class NinjaMissionControllerTest {
         // ACT + ASSERT
         mockMvc.perform(
                         patch(
-                                "/ninjas/{ninjaId}/transferencias/{novaMissaoId}",
+                                "/ninjas/{ninjaId}/transfers/{newMissionId}",
                                 ninjaId,
                                 missaoIdInexistente
                         )
@@ -1145,7 +1145,7 @@ class NinjaMissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/inativar", missaoId))
+        mockMvc.perform(patch("/missions/{id}/deactivate", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.name").value("Missão disponível"))
@@ -1198,7 +1198,7 @@ class NinjaMissionControllerTest {
         Long ninja2Id = ninja2.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/inativar", missaoId))
+        mockMvc.perform(patch("/missions/{id}/deactivate", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.status").value("INACTIVE"));
@@ -1238,7 +1238,7 @@ class NinjaMissionControllerTest {
         assertFalse(ninjaRepository.existsByMission_Id(missaoId));
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/inativar", missaoId))
+        mockMvc.perform(patch("/missions/{id}/deactivate", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("INACTIVE"));
 
@@ -1269,7 +1269,7 @@ class NinjaMissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/inativar", missaoId))
+        mockMvc.perform(patch("/missions/{id}/deactivate", missaoId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message").value(
@@ -1302,7 +1302,7 @@ class NinjaMissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        patch("/missoes/{id}/inativar", missaoIdInexistente)
+                        patch("/missions/{id}/deactivate", missaoIdInexistente)
                 )
                 .andExpect(status().isNotFound());
 
@@ -1339,7 +1339,7 @@ class NinjaMissionControllerTest {
         Long ninjaId = ninja.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/concluir", missaoId))
+        mockMvc.perform(patch("/missions/{id}/complete", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.name").value("Missão de resgate"))
@@ -1411,7 +1411,7 @@ class NinjaMissionControllerTest {
         Long ninja3Id = ninja3.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/concluir", missaoId))
+        mockMvc.perform(patch("/missions/{id}/complete", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
 
@@ -1457,7 +1457,7 @@ class NinjaMissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/concluir", missaoId))
+        mockMvc.perform(patch("/missions/{id}/complete", missaoId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message").value(
@@ -1498,7 +1498,7 @@ class NinjaMissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        patch("/missoes/{id}/concluir", missaoIdInexistente)
+                        patch("/missions/{id}/complete", missaoIdInexistente)
                 )
                 .andExpect(status().isNotFound());
 
@@ -1539,7 +1539,7 @@ class NinjaMissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/concluir", missaoId))
+        mockMvc.perform(patch("/missions/{id}/complete", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.name")

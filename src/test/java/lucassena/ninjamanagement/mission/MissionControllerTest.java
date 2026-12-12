@@ -62,7 +62,7 @@ class MissionControllerTest {
         );
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missoes"))
+        mockMvc.perform(get("/missions"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
@@ -112,7 +112,7 @@ class MissionControllerTest {
         );
 
         // ACT + ASSERT - Primeira página
-        mockMvc.perform(get("/missoes")
+        mockMvc.perform(get("/missions")
                         .param("page", "0")
                         .param("size", "2")
                         .param("sort", "name,asc"))
@@ -126,7 +126,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.page.totalPages").value(2));
 
         // ACT + ASSERT - Segunda página
-        mockMvc.perform(get("/missoes")
+        mockMvc.perform(get("/missions")
                         .param("page", "1")
                         .param("size", "2")
                         .param("sort", "name,asc"))
@@ -147,7 +147,7 @@ class MissionControllerTest {
         assertEquals(0, missionRepository.count());
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missoes"))
+        mockMvc.perform(get("/missions"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
@@ -175,7 +175,7 @@ class MissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missoes/{id}", missaoId))
+        mockMvc.perform(get("/missions/{id}", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
@@ -205,7 +205,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        get("/missoes/{id}", missaoIdInexistente)
+                        get("/missions/{id}", missaoIdInexistente)
                 )
                 .andExpect(status().isNotFound());
 
@@ -230,7 +230,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        post("/missoes")
+                        post("/missions")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -274,7 +274,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        post("/missoes")
+                        post("/missions")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -312,7 +312,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        post("/missoes")
+                        post("/missions")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json)
                 )
@@ -342,7 +342,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        post("/missoes")
+                        post("/missions")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -382,7 +382,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missoes/{id}", missaoId)
+                        put("/missions/{id}", missaoId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -429,7 +429,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missoes/{id}", missaoIdInexistente)
+                        put("/missions/{id}", missaoIdInexistente)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -462,7 +462,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missoes/{id}", missaoId)
+                        put("/missions/{id}", missaoId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -518,7 +518,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missoes/{id}", missaoId)
+                        put("/missions/{id}", missaoId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -584,7 +584,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missoes/{id}", missaoId)
+                        put("/missions/{id}", missaoId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -640,7 +640,7 @@ class MissionControllerTest {
         assertFalse(ninjaRepository.existsByMission_Id(missaoId));
 
         // ACT + ASSERT
-        mockMvc.perform(delete("/missoes/{id}", missaoId))
+        mockMvc.perform(delete("/missions/{id}", missaoId))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
@@ -681,7 +681,7 @@ class MissionControllerTest {
         long quantidadeAntes = missionRepository.count();
 
         // ACT + ASSERT
-        mockMvc.perform(delete("/missoes/{id}", missaoId))
+        mockMvc.perform(delete("/missions/{id}", missaoId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message").value(
@@ -733,7 +733,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        delete("/missoes/{id}", missaoIdInexistente)
+                        delete("/missions/{id}", missaoIdInexistente)
                 )
                 .andExpect(status().isNotFound());
 
@@ -765,7 +765,7 @@ class MissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/ativar", missaoId))
+        mockMvc.perform(patch("/missions/{id}/activate", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(missaoId))
                 .andExpect(jsonPath("$.name")
@@ -804,7 +804,7 @@ class MissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/ativar", missaoId))
+        mockMvc.perform(patch("/missions/{id}/activate", missaoId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message")
@@ -845,7 +845,7 @@ class MissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missoes/{id}/ativar", missaoId))
+        mockMvc.perform(patch("/missions/{id}/activate", missaoId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message")
@@ -885,7 +885,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT - Tentar ativar missão inexistente
         mockMvc.perform(
-                        patch("/missoes/{id}/ativar", missaoIdInexistente)
+                        patch("/missions/{id}/activate", missaoIdInexistente)
                 )
                 .andExpect(status().isNotFound());
 
@@ -918,7 +918,7 @@ class MissionControllerTest {
         Long missaoId = missao.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missoes/{id}", missaoId))
+        mockMvc.perform(get("/missions/{id}", missaoId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
@@ -944,7 +944,7 @@ class MissionControllerTest {
         long quantidadeAntes = missionRepository.count();
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missoes/{id}", idInvalido))
+        mockMvc.perform(get("/missions/{id}", idInvalido))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(""));
 
@@ -990,7 +990,7 @@ class MissionControllerTest {
     void deveRetornar400QuandoOrdenacaoDeMissoesForInvalida() throws Exception {
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missoes")
+        mockMvc.perform(get("/missions")
                         .param("sort", "campoInexistente,asc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
@@ -1004,7 +1004,7 @@ class MissionControllerTest {
     void deveLimitarPaginacaoDeMissoesA50Registros() throws Exception {
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missoes")
+        mockMvc.perform(get("/missions")
                         .param("page", "0")
                         .param("size", "100"))
                 .andExpect(status().isOk())

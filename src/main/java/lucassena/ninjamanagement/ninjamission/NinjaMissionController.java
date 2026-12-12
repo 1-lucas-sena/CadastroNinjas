@@ -51,10 +51,10 @@ public class NinjaMissionController {
                     content = @Content
             )
     })
-    @PatchMapping("/ninjas/{ninjaId}/missoes/{missaoId}")
+    @PatchMapping("/ninjas/{ninjaId}/missions/{missionId}")
     public ResponseEntity<NinjaResponseDTO> assignMission(
             @PathVariable Long ninjaId,
-            @PathVariable("missaoId") Long missionId) {
+            @PathVariable Long missionId) {
 
         NinjaResponseDTO updatedNinja =
                 ninjaMissionService.assignMission(ninjaId, missionId);
@@ -86,7 +86,7 @@ public class NinjaMissionController {
                     content = @Content
             )
     })
-    @DeleteMapping("/ninjas/{ninjaId}/missao")
+    @DeleteMapping("/ninjas/{ninjaId}/mission")
     public ResponseEntity<NinjaResponseDTO> removeMission(
             @PathVariable Long ninjaId) {
 
@@ -120,14 +120,13 @@ public class NinjaMissionController {
                     content = @Content
             )
     })
-    @PatchMapping("/ninjas/{ninjaId}/transferencias/{novaMissaoId}")
+    @PatchMapping("/ninjas/{ninjaId}/transfers/{newMissionId}")
     public ResponseEntity<NinjaResponseDTO> transferMission(
             @PathVariable Long ninjaId,
-            @PathVariable("novaMissaoId") Long newMissionId) {
+            @PathVariable Long newMissionId) {
 
         NinjaResponseDTO updatedNinja =
-                ninjaMissionService.transferMission(
-                        ninjaId, newMissionId);
+                ninjaMissionService.transferMission(ninjaId, newMissionId);
 
         return ResponseEntity.ok(updatedNinja);
     }
@@ -138,7 +137,7 @@ public class NinjaMissionController {
 
     @Operation(
             summary = "Inativar missão",
-            description = "Altera o status de uma missão para INATIVA e remove todos os vínculos dos ninjas associados. Missões concluídas não podem ser inativadas."
+            description = "Altera o status de uma missão para INACTIVE  e remove todos os vínculos dos ninjas associados. Missões concluídas não podem ser inativadas."
     )
     @ApiResponses(value = {
             @ApiResponse(
@@ -156,7 +155,7 @@ public class NinjaMissionController {
                     content = @Content
             )
     })
-    @PatchMapping("/missoes/{id}/inativar")
+    @PatchMapping("/missions/{id}/deactivate")
     public ResponseEntity<MissionResponseDTO> deactivateMission(
             @PathVariable Long id) {
 
@@ -172,7 +171,7 @@ public class NinjaMissionController {
 
     @Operation(
             summary = "Concluir missão",
-            description = "Conclui uma missão com status EM_ANDAMENTO, alterando seu status para CONCLUIDA e removendo os vínculos dos ninjas associados."
+            description = "Conclui uma missão com status IN_PROGRESS, alterando seu status para COMPLETED e removendo os vínculos dos ninjas associados."
     )
     @ApiResponses(value = {
             @ApiResponse(
@@ -190,7 +189,7 @@ public class NinjaMissionController {
                     content = @Content
             )
     })
-    @PatchMapping("/missoes/{id}/concluir")
+    @PatchMapping("/missions/{id}/complete")
     public ResponseEntity<MissionResponseDTO> completeMission(
             @PathVariable Long id) {
 
