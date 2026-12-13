@@ -6,16 +6,21 @@ import lucassena.ninjamanagement.exception.BusinessRuleException;
 import lucassena.ninjamanagement.mission.MissionModel;
 import lucassena.ninjamanagement.mission.MissionRepository;
 import lucassena.ninjamanagement.mission.MissionStatus;
+import lucassena.ninjamanagement.missionhistory.MissionHistoryModel;
 import lucassena.ninjamanagement.ninja.NinjaModel;
 import lucassena.ninjamanagement.ninja.NinjaRepository;
 import lucassena.ninjamanagement.ninja.NinjaResponseDTO;
 import lucassena.ninjamanagement.util.Rank;
+import lucassena.ninjamanagement.missionhistory.MissionHistoryRepository;
+
 
 import org.junit.jupiter.api.Test;
+import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,6 +40,59 @@ class NinjaMissionServiceTest {
 
     @Autowired
     private EntityManager entityManager;
+
+    @Autowired
+    private MissionHistoryRepository missionHistoryRepository;
+
+    private MissionModel criarMissao(
+            String nome,
+            Rank rank,
+            MissionStatus status) {
+
+        MissionModel missao = new MissionModel();
+        missao.setName(nome);
+        missao.setRank(rank);
+        missao.setStatus(status);
+
+        return missionRepository.saveAndFlush(missao);
+    }
+
+    private NinjaModel criarNinja(
+            String nome,
+            String email,
+            int idade,
+            Rank rank) {
+
+        NinjaModel ninja = new NinjaModel();
+        ninja.setName(nome);
+        ninja.setEmail(email);
+        ninja.setAge(idade);
+        ninja.setRank(rank);
+
+        return ninjaRepository.saveAndFlush(ninja);
+    }
+
+    private Long obterNinjaIdInexistente() {
+        Long id = ninjaRepository.findAll().stream()
+                .map(NinjaModel::getId)
+                .max(Long::compareTo)
+                .orElse(0L) + 1L;
+
+        assertFalse(ninjaRepository.existsById(id));
+
+        return id;
+    }
+
+    private Long obterMissaoIdInexistente() {
+        Long id = missionRepository.findAll().stream()
+                .map(MissionModel::getId)
+                .max(Long::compareTo)
+                .orElse(0L) + 1L;
+
+        assertFalse(missionRepository.existsById(id));
+
+        return id;
+    }
 
     @Test
     void deveIniciarMissaoQuandoNinjaForQualificado() {
@@ -1712,57 +1770,6 @@ class NinjaMissionServiceTest {
     }
 
 
-    private MissionModel criarMissao(
-            String nome,
-            Rank rank,
-            MissionStatus status) {
-
-        MissionModel missao = new MissionModel();
-        missao.setName(nome);
-        missao.setRank(rank);
-        missao.setStatus(status);
-
-        return missionRepository.saveAndFlush(missao);
-    }
-
-    private NinjaModel criarNinja(
-            String nome,
-            String email,
-            int idade,
-            Rank rank) {
-
-        NinjaModel ninja = new NinjaModel();
-        ninja.setName(nome);
-        ninja.setEmail(email);
-        ninja.setAge(idade);
-        ninja.setRank(rank);
-
-        return ninjaRepository.saveAndFlush(ninja);
-    }
-
-    private Long obterNinjaIdInexistente() {
-        Long id = ninjaRepository.findAll().stream()
-                .map(NinjaModel::getId)
-                .max(Long::compareTo)
-                .orElse(0L) + 1L;
-
-        assertFalse(ninjaRepository.existsById(id));
-
-        return id;
-    }
-
-    private Long obterMissaoIdInexistente() {
-        Long id = missionRepository.findAll().stream()
-                .map(MissionModel::getId)
-                .max(Long::compareTo)
-                .orElse(0L) + 1L;
-
-        assertFalse(missionRepository.existsById(id));
-
-        return id;
-    }
-
-
     @Test
     void devePermitirTransferenciaDeNinjaNaoQualificadoDeMissaoEmAndamento() {
 
@@ -1840,5 +1847,202 @@ class NinjaMissionServiceTest {
                 destinoAtualizada.getStatus()
         );
     }
+
+
+    @Test
+    void deveRegistrarHistoricoAoConcluirMissao() {
+
+        // ARRANGE
+        MissionModel missao = criarMissao(
+                "Missão com histórico",
+                Rank.B,
+                MissionStatus.AVAILABLE
+        );
+
+        NinjaModel ninja1 = criarNinja(
+                "Ninja qualificado",
+                "historico.ninja.a@example.com",
+                25,
+                Rank.A
+        );
+
+        NinjaModel ninja2 = criarNinja(
+                "Ninja não qualificado",
+                "historico.ninja.d@example.com",
+                22,
+                Rank.D
+        );
+
+        Long missaoId = missao.getId();
+        Long ninja1Id = ninja1.getId();
+        Long ninja2Id = ninja2.getId();
+
+        ninjaMissionService.assignMission(ninja1Id, missaoId);
+        ninjaMissionService.assignMission(ninja2Id, missaoId);
+
+        assertEquals(
+                MissionStatus.IN_PROGRESS,
+                missionRepository.findById(missaoId)
+                        .orElseThrow()
+                        .getStatus()
+        );
+
+        // ACT
+        ninjaMissionService.completeMission(missaoId);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // ASSERT
+        List<MissionHistoryModel> historicos =
+                missionHistoryRepository.findAll();
+
+        MissionHistoryModel historico = historicos.stream()
+                .filter(h -> h.getMissionId().equals(missaoId))
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals("Missão com histórico", historico.getMissionName());
+        assertEquals(Rank.B, historico.getMissionRank());
+        assertNotNull(historico.getCompletedAt());
+
+        assertEquals(2, historico.getParticipants().size());
+
+        assertTrue(historico.getParticipants().stream()
+                .anyMatch(participante ->
+                        participante.getNinjaId().equals(ninja1Id)
+                                && participante.getNinjaName().equals("Ninja qualificado")
+                                && participante.getNinjaRank() == Rank.A));
+
+        assertTrue(historico.getParticipants().stream()
+                .anyMatch(participante ->
+                        participante.getNinjaId().equals(ninja2Id)
+                                && participante.getNinjaName().equals("Ninja não qualificado")
+                                && participante.getNinjaRank() == Rank.D));
+
+        assertEquals(
+                MissionStatus.COMPLETED,
+                missionRepository.findById(missaoId)
+                        .orElseThrow()
+                        .getStatus()
+        );
+
+        assertNull(ninjaRepository.findById(ninja1Id)
+                .orElseThrow().getMission());
+
+        assertNull(ninjaRepository.findById(ninja2Id)
+                .orElseThrow().getMission());
+    }
+
+
+    @Test
+    void naoDeveRegistrarHistoricoQuandoMissaoNaoEstaEmAndamento() {
+
+        // ARRANGE
+        MissionModel missao = criarMissao(
+                "Missão disponível sem conclusão",
+                Rank.B,
+                MissionStatus.AVAILABLE
+        );
+
+        Long missaoId = missao.getId();
+
+        long quantidadeHistoricosAntes =
+                missionHistoryRepository.count();
+
+        // ACT + ASSERT
+        assertThrows(
+                BusinessRuleException.class,
+                () -> ninjaMissionService.completeMission(missaoId)
+        );
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // ASSERT
+        MissionModel missaoAtualizada = missionRepository
+                .findById(missaoId)
+                .orElseThrow();
+
+        assertEquals(
+                MissionStatus.AVAILABLE,
+                missaoAtualizada.getStatus()
+        );
+
+        assertEquals(
+                quantidadeHistoricosAntes,
+                missionHistoryRepository.count()
+        );
+    }
+
+
+    @Test
+    void deveConsultarHistoricoDoNinjaComTodosOsParticipantes() {
+
+        // ARRANGE
+        MissionModel missao = criarMissao(
+                "Proteção da Vila da Folha",
+                Rank.B,
+                MissionStatus.AVAILABLE
+        );
+
+        NinjaModel naruto = criarNinja(
+                "Naruto",
+                "naruto.consulta.historico@example.com",
+                25,
+                Rank.A
+        );
+
+        NinjaModel sakura = criarNinja(
+                "Sakura",
+                "sakura.consulta.historico@example.com",
+                22,
+                Rank.C
+        );
+
+        Long missaoId = missao.getId();
+        Long narutoId = naruto.getId();
+        Long sakuraId = sakura.getId();
+
+        ninjaMissionService.assignMission(narutoId, missaoId);
+        ninjaMissionService.assignMission(sakuraId, missaoId);
+
+        // ACT
+        ninjaMissionService.completeMission(missaoId);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        List<MissionHistoryModel> historicos =
+                missionHistoryRepository
+                        .findByNinjaIdWithParticipants(narutoId);
+
+        // ASSERT
+        MissionHistoryModel historico = historicos.stream()
+                .filter(h -> h.getMissionId().equals(missaoId))
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(
+                "Proteção da Vila da Folha",
+                historico.getMissionName()
+        );
+
+        assertEquals(Rank.B, historico.getMissionRank());
+
+        assertEquals(2, historico.getParticipants().size());
+
+        assertTrue(historico.getParticipants().stream()
+                .anyMatch(participante ->
+                        participante.getNinjaId().equals(narutoId)));
+
+        assertTrue(historico.getParticipants().stream()
+                .anyMatch(participante ->
+                        participante.getNinjaId().equals(sakuraId)));
+    }
+
+
+
+
 
 }
