@@ -5,7 +5,7 @@
 [![GitHub Actions](https://github.com/1-lucas-sena/CadastroNinjas/actions/workflows/tests.yml/badge.svg)](https://github.com/1-lucas-sena/CadastroNinjas/actions/workflows/tests.yml)
 ![Coverage ≥90%](https://img.shields.io/badge/Coverage-%E2%89%A590%25-brightgreen)
 
-API REST desenvolvida com **Java 21** e **Spring Boot 4.1.1** para gerenciamento de ninjas, missões e suas regras de associação.
+API REST desenvolvida com **Java 21** e **Spring Boot 4.1.1** para gerenciamento de ninjas, missões, suas regras de associação e histórico permanente de missões concluídas.
 
 ## Tecnologias
 
@@ -48,6 +48,14 @@ API REST desenvolvida com **Java 21** e **Spring Boot 4.1.1** para gerenciamento
 - Transferir um ninja para outra missão.
 - Inativar e concluir missões respeitando as regras de negócio.
 - Reavaliar automaticamente o status das missões conforme a composição da equipe.
+
+### Histórico de missões
+
+- Registrar automaticamente um histórico permanente quando uma missão é concluída.
+- Preservar o identificador original, o nome e o rank da missão, além da data e hora de conclusão.
+- Registrar os identificadores originais, nomes e ranks dos ninjas vinculados à missão **no momento da conclusão**, inclusive os não qualificados.
+- Consultar o histórico geral, um registro específico e as participações históricas de um ninja.
+- Manter os registros históricos independentes de alterações ou exclusões futuras dos cadastros originais.
 
 
 ## Regras de negócio
@@ -99,8 +107,17 @@ O diagrama mostra as principais transições e não é exaustivo. A reavaliaçã
 
 - **Inativar:** permitido para missões que não estejam `COMPLETED`. A operação remove os vínculos dos ninjas com a missão.
 - **Ativar:** permitido apenas para missões `INACTIVE`, alterando seu status para `AVAILABLE`.
-- **Concluir:** permitido apenas para missões `IN_PROGRESS`. A operação remove os vínculos dos ninjas com a missão.
+- **Concluir:** permitido apenas para missões `IN_PROGRESS`. A operação registra o histórico da missão e dos ninjas vinculados naquele momento, altera o status para `COMPLETED` e remove os vínculos dos ninjas com a missão.
 - Uma missão só pode ser excluída quando não possui ninjas vinculados.
+
+### Preservação do histórico
+
+- O histórico registra **somente os ninjas vinculados no instante da conclusão**; ninjas removidos ou transferidos anteriormente não entram no registro.
+- A participação histórica não depende de o ninja ter rank suficiente para a missão; o rank é preservado como estava no momento da conclusão.
+- O histórico armazena cópias dos dados, sem exigir que os cadastros atuais de missão ou ninja continuem existindo.
+- A conclusão e o registro histórico são realizados na mesma transação: uma falha no registro impede a conclusão da missão.
+- As datas de conclusão são registradas como instantes com fuso horário, em UTC.
+- Os históricos são somente de leitura: não existem endpoints de criação, alteração ou exclusão direta de registros históricos.
 
 ### Unicidade de e-mail
 
@@ -157,7 +174,7 @@ As propriedades comuns do Spring Boot, JPA e Flyway estão no `application.prope
 
 O `application.properties` define `spring.profiles.default=postgres`: na ausência de um perfil ativo explícito, a API seleciona PostgreSQL. É possível selecionar `h2` ou `test` explicitamente, sem alterar os demais ambientes. A senha do PostgreSQL continua obrigatória e deve ser fornecida por variável de ambiente ou pelas configurações do Docker Compose.
 
-A estrutura inicial está em `V1__cria_tabelas_iniciais.sql`, que cria `tb_cadastro`, `tb_missoes`, a chave estrangeira, o índice de associação e a restrição `uk_ninja_email`. A migration `V2__translate_mission_status.sql` converte os valores persistidos de `DISPONIVEL`, `EM_ANDAMENTO`, `INATIVA` e `CONCLUIDA` para `AVAILABLE`, `IN_PROGRESS`, `INACTIVE` e `COMPLETED`, respectivamente. A V2 foi aplicada com sucesso no PostgreSQL local existente, sem recriar tabelas nem apagar o cadastro de ninja. A antiga sequência V1/V2/V3 de uma fase anterior do projeto havia sido consolidada em uma única V1 durante a preparação do ambiente; a V2 atual é uma nova migration, posterior àquela consolidação.
+A estrutura inicial está em `V1__cria_tabelas_iniciais.sql`, que cria `tb_cadastro`, `tb_missoes`, a chave estrangeira, o índice de associação e a restrição `uk_ninja_email`. A migration `V2__translate_mission_status.sql` converte os valores persistidos de `DISPONIVEL`, `EM_ANDAMENTO`, `INATIVA` e `CONCLUIDA` para `AVAILABLE`, `IN_PROGRESS`, `INACTIVE` e `COMPLETED`, respectivamente. A V2 foi aplicada com sucesso no PostgreSQL local existente, sem recriar tabelas nem apagar o cadastro de ninja. A migration `V3__create_mission_history.sql` cria `tb_mission_history` e `tb_mission_history_ninja`, com a chave estrangeira entre histórico e participantes e índices para as consultas por missão e ninja. Os IDs originais de missão e ninja são armazenados como dados históricos, sem chaves estrangeiras para os cadastros atuais. A V3 também foi aplicada com sucesso no PostgreSQL local, preservando os dados existentes. A antiga sequência V1/V2/V3 de uma fase anterior do projeto havia sido consolidada em uma única V1 durante a preparação do ambiente; a V2 e a V3 atuais são migrations posteriores àquela consolidação.
 
 **Compatibilidade de esquema:** os nomes físicos das tabelas e colunas (`tb_missoes`, `tb_cadastro`, `nome`, `idade` e `missoes_id`) são mantidos por compatibilidade. Os nomes Java e os campos JSON da API são `name`, `age` e `missionId`, conforme os DTOs.
 
@@ -301,14 +318,15 @@ O Swagger UI permite:
 
 ### Organização dos endpoints
 
-A documentação está organizada em três grupos:
+A documentação está organizada em quatro grupos:
 
 | Grupo | Quantidade de endpoints |
 | --- | ---: |
 | Ninjas | 5 |
 | Missões | 6 |
 | Associação de Ninjas e Missões | 5 |
-| **Total** | **16** |
+| Histórico de Missões | 3 |
+| **Total** | **19** |
 
 A documentação OpenAPI apresenta o título **CadastroDeNinjas API**, versão `1.0.0`.
 
@@ -334,11 +352,14 @@ A documentação OpenAPI apresenta o título **CadastroDeNinjas API**, versão `
 | `PATCH` | `/ninjas/{ninjaId}/transfers/{newMissionId}` | Transferir ninja para outra missão |
 | `PATCH` | `/missions/{id}/deactivate` | Inativar missão |
 | `PATCH` | `/missions/{id}/complete` | Concluir missão |
+| `GET` | `/mission-history` | Listar missões concluídas e seus participantes |
+| `GET` | `/mission-history/{id}` | Consultar um registro histórico pelo ID do histórico |
+| `GET` | `/ninjas/{id}/mission-history` | Consultar participações históricas pelo ID original do ninja |
 
 
 ## Paginação e ordenação
 
-Os endpoints de listagem de ninjas e missões oferecem suporte à paginação e ordenação utilizando o Spring Data JPA.
+Os endpoints de listagem de ninjas e missões oferecem suporte à paginação e ordenação utilizando o Spring Data JPA. **Os endpoints de histórico retornam listas JSON, sem paginação nesta versão**, ordenadas da conclusão mais recente para a mais antiga.
 
 ### Endpoints
 
@@ -452,7 +473,7 @@ A API utiliza os seguintes códigos de resposta:
 | `201 Created` | Recurso criado | Cadastro de ninjas e missões |
 | `204 No Content` | Operação concluída sem corpo | Exclusão de ninjas e missões |
 | `400 Bad Request` | Requisição inválida | Falhas de validação, JSON inválido ou parâmetros incorretos |
-| `404 Not Found` | Recurso não encontrado | Ninja ou missão inexistente |
+| `404 Not Found` | Recurso não encontrado | Ninja, missão ou registro histórico inexistente |
 | `409 Conflict` | Conflito | Violação das regras de negócio ou integridade dos dados |
 
 Os erros da API são tratados de forma centralizada pelo `GlobalExceptionHandler`, responsável por padronizar as respostas para falhas de validação, recursos não encontrados, conflitos de regras de negócio, violações de integridade dos dados e problemas na leitura do JSON.
@@ -554,6 +575,56 @@ PATCH /ninjas/1/missions/1
 Como o ninja possui rank `A` e a missão exige rank `B`, ele é considerado qualificado. A missão passa automaticamente para `IN_PROGRESS`.
 
 
+### Concluir uma missão e consultar o histórico
+
+Depois de atribuir pelo menos um ninja qualificado à missão e confirmar o status `IN_PROGRESS`, conclua-a:
+
+```http
+PATCH /missions/1/complete
+```
+
+**Resposta ilustrativa, HTTP 200 OK**
+
+```json
+{
+  "id": 1,
+  "name": "Proteção da Vila da Folha",
+  "rank": "D",
+  "status": "COMPLETED"
+}
+```
+
+A conclusão registra o histórico **antes de desvincular os ninjas**. O cadastro do ninja permanece ativo e seu campo `missionId` passa a `null`.
+
+Para consultar o histórico geral, um registro específico ou as participações de um ninja:
+
+```http
+GET /mission-history
+GET /mission-history/1
+GET /ninjas/1/mission-history
+```
+
+**Exemplo ilustrativo de registro histórico:**
+
+```json
+{
+  "id": 1,
+  "missionId": 1,
+  "missionName": "Proteção da Vila da Folha",
+  "missionRank": "D",
+  "completedAt": "2026-12-13T03:01:01Z",
+  "participants": [
+    {
+      "ninjaId": 1,
+      "ninjaName": "Naruto Uzumaki",
+      "ninjaRank": "A"
+    }
+  ]
+}
+```
+
+`GET /mission-history` e `GET /ninjas/{id}/mission-history` retornam **listas** de objetos nesse formato; `GET /mission-history/{id}` retorna **um único objeto**. Um histórico por ID inexistente retorna `404 Not Found`, enquanto uma listagem sem resultados retorna `200 OK` com `[]`. Os IDs e a data do exemplo são ilustrativos; `completedAt` é exposto em UTC (`Z`). O histórico permanece consultável mesmo se o cadastro original do ninja for excluído posteriormente.
+
 ### Exemplo de erro de validação
 
 Ao tentar cadastrar um ninja com nome de apenas dois caracteres, idade negativa e e-mail inválido, a API responde com `400 Bad Request`.
@@ -629,7 +700,7 @@ A API impede o cadastro de ninjas com e-mails duplicados, considerando a normali
 
 ## Testes automatizados
 
-O projeto conta com **181 testes automatizados**: 175 testes existentes, principalmente com H2; 5 testes de integração com PostgreSQL via Testcontainers; e 1 teste do endpoint de saúde do Actuator. Eles abrangem serviços, controllers, regras de negócio, validações, persistência, migrations, concorrência, integridade referencial e monitoramento de saúde.
+O projeto conta com **198 testes automatizados aprovados** na última execução de `clean verify`. A suíte inclui testes unitários, testes com H2 e testes de integração com PostgreSQL via Testcontainers. Eles abrangem serviços, controllers, regras de negócio, validações, persistência, migrations, concorrência, integridade referencial, monitoramento de saúde e o registro e consulta do histórico de missões. Entre os cenários do histórico estão o registro dos participantes, a preservação dos dados originais, a conclusão inválida, a falha no serviço de histórico e as respostas dos três endpoints GET.
 
 A suíte utiliza **JUnit 5, Spring Boot Test, MockMvc, H2 em memória e Testcontainers com PostgreSQL 17**. Para executar os testes PostgreSQL, o Docker Engine deve estar disponível. Os containers de teste são independentes do volume do banco de desenvolvimento.
 
@@ -653,7 +724,7 @@ target/site/jacoco/index.html
 
 ### Resultados de cobertura
 
-Um relatório de cobertura histórico, anterior à execução completa com 181 testes, apresentou os percentuais abaixo:
+Um relatório de cobertura histórico, anterior à implementação do histórico de missões, apresentou os percentuais abaixo:
 
 | Indicador | Cobertura |
 | --- | ---: |
@@ -662,7 +733,7 @@ Um relatório de cobertura histórico, anterior à execução completa com 181 t
 | Linhas | 99,4% |
 | Métodos | 98,7% |
 
-Esses percentuais são históricos e podem variar conforme novas funcionalidades forem implementadas. A execução mais recente com 181 testes confirmou que o limite mínimo de cobertura foi atendido; consulte `target/site/jacoco/index.html` para obter os percentuais atualizados.
+Esses percentuais são históricos e podem variar conforme novas funcionalidades forem implementadas. A execução mais recente com 198 testes confirmou que o limite mínimo de cobertura foi atendido; consulte `target/site/jacoco/index.html` para obter os percentuais atualizados.
 
 A cobertura de 100% das ramificações indica que todos os caminhos condicionais contabilizados pelo JaCoCo foram executados pelos testes, mas não significa ausência completa de defeitos.
 
@@ -735,6 +806,7 @@ CadastroNinjas/
 │   │   │       ├── integration/
 │   │   │       ├── mission/
 │   │   │       ├── missionstatus/
+│   │   │       ├── missionhistory/
 │   │   │       ├── ninja/
 │   │   │       ├── ninjamission/
 │   │   │       ├── util/
@@ -745,9 +817,11 @@ CadastroNinjas/
 │   │       ├── application-postgres.properties
 │   │       └── db/migrations/
 │   │           ├── V1__cria_tabelas_iniciais.sql
-│   │           └── V2__translate_mission_status.sql
+│   │           ├── V2__translate_mission_status.sql
+│   │           └── V3__create_mission_history.sql
 │   └── test/
-│       ├── java/ (inclui integration/PostgresIntegrationTest.java e actuator/ActuatorHealthTest.java)
+│       ├── java/ (inclui integration/PostgresIntegrationTest.java, actuator/ActuatorHealthTest.java
+│       │          e testes de missionhistory/)
 │       └── resources/
 │           └── application-test.properties
 ├── mvnw

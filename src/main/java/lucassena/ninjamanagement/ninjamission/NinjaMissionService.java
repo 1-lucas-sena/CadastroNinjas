@@ -6,6 +6,7 @@ import lucassena.ninjamanagement.exception.BusinessRuleException;
 import lucassena.ninjamanagement.missionstatus.MissionStatusService;
 import lucassena.ninjamanagement.mission.*;
 import lucassena.ninjamanagement.ninja.*;
+import lucassena.ninjamanagement.missionhistory.MissionHistoryService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,19 +20,22 @@ public class NinjaMissionService {
     private final MissionStatusService missionStatusService;
     private final NinjaMapper ninjaMapper;
     private final MissionMapper missionMapper;
+    private final MissionHistoryService missionHistoryService;
 
     public NinjaMissionService(
             NinjaRepository ninjaRepository,
             MissionRepository missionRepository,
             MissionStatusService missionStatusService,
             NinjaMapper ninjaMapper,
-            MissionMapper missionMapper) {
+            MissionMapper missionMapper,
+            MissionHistoryService missionHistoryService) {
 
         this.ninjaRepository = ninjaRepository;
         this.missionRepository = missionRepository;
         this.missionStatusService = missionStatusService;
         this.ninjaMapper = ninjaMapper;
         this.missionMapper = missionMapper;
+        this.missionHistoryService = missionHistoryService;
     }
 
     // =========================
@@ -179,6 +183,7 @@ public class NinjaMissionService {
     // CONCLUSÃO DE MISSÃO
     // =========================
 
+
     @Transactional
     public MissionResponseDTO completeMission(Long id) {
 
@@ -189,6 +194,11 @@ public class NinjaMissionService {
                     "Só é possível concluir uma missão em andamento");
         }
 
+        List<NinjaModel> ninjas =
+                ninjaRepository.findByMission_Id(mission.getId());
+
+        missionHistoryService.recordCompletedMission(mission, ninjas);
+
         mission.setStatus(MissionStatus.COMPLETED);
 
         removeAllMissionAssignments(mission.getId());
@@ -198,6 +208,7 @@ public class NinjaMissionService {
 
         return missionMapper.map(savedMission);
     }
+
 
     // =========================
     // MÉTODOS AUXILIARES
