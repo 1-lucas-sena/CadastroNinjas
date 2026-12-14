@@ -1,4 +1,3 @@
-
 package lucassena.ninjamanagement.missionhistory;
 
 import jakarta.persistence.EntityManager;
@@ -9,7 +8,6 @@ import lucassena.ninjamanagement.ninja.NinjaModel;
 import lucassena.ninjamanagement.ninja.NinjaRepository;
 import lucassena.ninjamanagement.ninjamission.NinjaMissionService;
 import lucassena.ninjamanagement.util.Rank;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,9 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -49,34 +49,33 @@ class MissionHistoryControllerTest {
     private EntityManager entityManager;
 
     // =====================================================
-    // 1. LISTAR HISTÓRICOS COM REGISTROS
+    // 1. LIST HISTORIES WITH RECORDS
     // =====================================================
 
     @Test
-    void deveListarHistoricosComParticipantes() throws Exception {
-
-        MissionModel missao = criarMissao(
+    void shouldListHistoriesWithParticipants() throws Exception {
+        MissionModel mission = createMission(
                 "Proteção da Vila da Folha",
                 Rank.B
         );
 
-        NinjaModel naruto = criarNinja(
+        NinjaModel naruto = createNinja(
                 "Naruto",
                 "naruto.controller.lista@example.com",
                 Rank.A
         );
 
-        NinjaModel sakura = criarNinja(
+        NinjaModel sakura = createNinja(
                 "Sakura",
                 "sakura.controller.lista@example.com",
                 Rank.C
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long narutoId = naruto.getId();
         Long sakuraId = sakura.getId();
 
-        concluirMissao(missaoId, List.of(narutoId, sakuraId));
+        completeMission(missionId, List.of(narutoId, sakuraId));
 
         entityManager.flush();
         entityManager.clear();
@@ -84,16 +83,16 @@ class MissionHistoryControllerTest {
         mockMvc.perform(get("/mission-history"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.missionId == %s)]",
-                        missaoId).exists())
+                        missionId).exists())
                 .andExpect(jsonPath("$[?(@.missionName == 'Proteção da Vila da Folha')]")
                         .exists());
 
-        MissionHistoryModel historico =
-                buscarHistoricoDaMissao(missaoId);
+        MissionHistoryModel history =
+                findHistoryByMissionId(missionId);
 
-        mockMvc.perform(get("/mission-history/{id}", historico.getId()))
+        mockMvc.perform(get("/mission-history/{id}", history.getId()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.missionId").value(missaoId))
+                .andExpect(jsonPath("$.missionId").value(missionId))
                 .andExpect(jsonPath("$.missionName")
                         .value("Proteção da Vila da Folha"))
                 .andExpect(jsonPath("$.missionRank").value("B"))
@@ -102,13 +101,12 @@ class MissionHistoryControllerTest {
     }
 
     // =====================================================
-    // 2. LISTAR HISTÓRICO VAZIO
+    // 2. LIST EMPTY HISTORY
     // =====================================================
 
     @Test
-    void deveRetornarListaVaziaQuandoNaoExistemHistoricos()
+    void shouldReturnEmptyListWhenNoHistoriesExist()
             throws Exception {
-
         assertEquals(0, missionHistoryRepository.count());
 
         mockMvc.perform(get("/mission-history"))
@@ -117,40 +115,39 @@ class MissionHistoryControllerTest {
     }
 
     // =====================================================
-    // 3. CONSULTAR HISTÓRICO POR ID
+    // 3. QUERY HISTORY BY ID
     // =====================================================
 
     @Test
-    void deveConsultarHistoricoPorId() throws Exception {
-
-        MissionModel missao = criarMissao(
+    void shouldQueryHistoryById() throws Exception {
+        MissionModel mission = createMission(
                 "Resgatar pergaminho",
                 Rank.A
         );
 
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Kakashi",
                 "kakashi.controller.id@example.com",
                 Rank.S
         );
 
-        concluirMissao(missao.getId(), List.of(ninja.getId()));
+        completeMission(mission.getId(), List.of(ninja.getId()));
 
         entityManager.flush();
         entityManager.clear();
 
-        MissionHistoryModel historico =
-                buscarHistoricoDaMissao(missao.getId());
+        MissionHistoryModel history =
+                findHistoryByMissionId(mission.getId());
 
         mockMvc.perform(get(
                         "/mission-history/{id}",
-                        historico.getId()
+                        history.getId()
                 ))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id")
-                        .value(historico.getId()))
+                        .value(history.getId()))
                 .andExpect(jsonPath("$.missionId")
-                        .value(missao.getId()))
+                        .value(mission.getId()))
                 .andExpect(jsonPath("$.missionName")
                         .value("Resgatar pergaminho"))
                 .andExpect(jsonPath("$.missionRank").value("A"))
@@ -164,47 +161,45 @@ class MissionHistoryControllerTest {
     }
 
     // =====================================================
-    // 4. HISTÓRICO INEXISTENTE
+    // 4. NON-EXISTENT HISTORY
     // =====================================================
 
     @Test
-    void deveRetornar404QuandoHistoricoNaoExiste()
+    void shouldReturn404WhenHistoryDoesNotExist()
             throws Exception {
-
         mockMvc.perform(get("/mission-history/{id}", 999999999L))
                 .andExpect(status().isNotFound());
     }
 
     // =====================================================
-    // 5. CONSULTAR HISTÓRICO POR NINJA
+    // 5. QUERY HISTORY BY NINJA
     // =====================================================
 
     @Test
-    void deveConsultarHistoricoPorNinjaComTodosOsParticipantes()
+    void shouldQueryHistoryByNinjaWithAllParticipants()
             throws Exception {
-
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Defender a aldeia",
                 Rank.B
         );
 
-        NinjaModel naruto = criarNinja(
+        NinjaModel naruto = createNinja(
                 "Naruto",
                 "naruto.controller.ninja@example.com",
                 Rank.A
         );
 
-        NinjaModel sakura = criarNinja(
+        NinjaModel sakura = createNinja(
                 "Sakura",
                 "sakura.controller.ninja@example.com",
                 Rank.C
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long narutoId = naruto.getId();
         Long sakuraId = sakura.getId();
 
-        concluirMissao(missaoId, List.of(narutoId, sakuraId));
+        completeMission(missionId, List.of(narutoId, sakuraId));
 
         entityManager.flush();
         entityManager.clear();
@@ -215,7 +210,7 @@ class MissionHistoryControllerTest {
                 ))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].missionId")
-                        .value(missaoId))
+                        .value(missionId))
                 .andExpect(jsonPath("$[0].missionName")
                         .value("Defender a aldeia"))
                 .andExpect(jsonPath("$[0].participants.length()")
@@ -231,14 +226,13 @@ class MissionHistoryControllerTest {
     }
 
     // =====================================================
-    // 6. NINJA SEM HISTÓRICO
+    // 6. NINJA WITHOUT HISTORY
     // =====================================================
 
     @Test
-    void deveRetornarListaVaziaQuandoNinjaNaoPossuiHistorico()
+    void shouldReturnEmptyListWhenNinjaHasNoHistory()
             throws Exception {
-
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Ninja sem missões",
                 "ninja.sem.historico.controller@example.com",
                 Rank.D
@@ -253,26 +247,24 @@ class MissionHistoryControllerTest {
     }
 
     // =====================================================
-    // MÉTODOS AUXILIARES
+    // HELPER METHODS
     // =====================================================
 
-    private MissionModel criarMissao(String nome, Rank rank) {
+    private MissionModel createMission(String name, Rank rank) {
+        MissionModel mission = new MissionModel();
+        mission.setName(name);
+        mission.setRank(rank);
+        mission.setStatus(MissionStatus.AVAILABLE);
 
-        MissionModel missao = new MissionModel();
-        missao.setName(nome);
-        missao.setRank(rank);
-        missao.setStatus(MissionStatus.AVAILABLE);
-
-        return missionRepository.saveAndFlush(missao);
+        return missionRepository.saveAndFlush(mission);
     }
 
-    private NinjaModel criarNinja(
-            String nome,
+    private NinjaModel createNinja(
+            String name,
             String email,
             Rank rank) {
-
         NinjaModel ninja = new NinjaModel();
-        ninja.setName(nome);
+        ninja.setName(name);
         ninja.setEmail(email);
         ninja.setAge(25);
         ninja.setRank(rank);
@@ -280,25 +272,23 @@ class MissionHistoryControllerTest {
         return ninjaRepository.saveAndFlush(ninja);
     }
 
-    private void concluirMissao(
-            Long missaoId,
+    private void completeMission(
+            Long missionId,
             List<Long> ninjaIds) {
-
         for (Long ninjaId : ninjaIds) {
-            ninjaMissionService.assignMission(ninjaId, missaoId);
+            ninjaMissionService.assignMission(ninjaId, missionId);
         }
 
-        ninjaMissionService.completeMission(missaoId);
+        ninjaMissionService.completeMission(missionId);
     }
 
-    private MissionHistoryModel buscarHistoricoDaMissao(
-            Long missaoId) {
-
+    private MissionHistoryModel findHistoryByMissionId(
+            Long missionId) {
         return missionHistoryRepository
                 .findAllWithParticipants()
                 .stream()
                 .filter(history ->
-                        history.getMissionId().equals(missaoId))
+                        history.getMissionId().equals(missionId))
                 .findFirst()
                 .orElseThrow();
     }

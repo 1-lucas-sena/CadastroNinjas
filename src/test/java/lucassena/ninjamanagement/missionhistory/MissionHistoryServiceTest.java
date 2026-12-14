@@ -1,4 +1,3 @@
-
 package lucassena.ninjamanagement.missionhistory;
 
 import lucassena.ninjamanagement.mission.MissionModel;
@@ -16,8 +15,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.OffsetDateTime;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class MissionHistoryServiceTest {
@@ -43,12 +45,11 @@ class MissionHistoryServiceTest {
     }
 
     // =========================
-    // REGISTRO DA MISSÃO
+    // MISSION RECORDING
     // =========================
 
     @Test
     void shouldRecordCompletedMissionData() {
-
         missionHistoryService.recordCompletedMission(
                 mission, List.of());
 
@@ -67,12 +68,11 @@ class MissionHistoryServiceTest {
     }
 
     // =========================
-    // PARTICIPANTES
+    // PARTICIPANTS
     // =========================
 
     @Test
     void shouldRecordAllAssignedNinjasRegardlessOfRank() {
-
         NinjaModel naruto = createNinja(
                 10L, "Naruto", Rank.A);
 
@@ -107,12 +107,11 @@ class MissionHistoryServiceTest {
     }
 
     // =========================
-    // PRESERVAÇÃO DOS DADOS
+    // DATA PRESERVATION
     // =========================
 
     @Test
     void shouldPreserveHistoricalDataAfterOriginalDataChanges() {
-
         NinjaModel naruto = createNinja(
                 10L, "Naruto", Rank.A);
 
@@ -147,12 +146,11 @@ class MissionHistoryServiceTest {
     }
 
     // =========================
-    // LISTA VAZIA
+    // EMPTY LIST
     // =========================
 
     @Test
     void shouldRecordMissionWithoutParticipants() {
-
         missionHistoryService.recordCompletedMission(
                 mission, List.of());
 
@@ -169,12 +167,11 @@ class MissionHistoryServiceTest {
     }
 
     // =========================
-    // MÉTODOS AUXILIARES
+    // HELPER METHODS
     // =========================
 
     private NinjaModel createNinja(
             Long id, String name, Rank rank) {
-
         NinjaModel ninja = new NinjaModel();
         ninja.setId(id);
         ninja.setName(name);

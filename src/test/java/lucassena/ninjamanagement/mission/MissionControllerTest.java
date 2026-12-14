@@ -1,11 +1,9 @@
-
 package lucassena.ninjamanagement.mission;
 
 import jakarta.persistence.EntityManager;
 import lucassena.ninjamanagement.ninja.NinjaModel;
 import lucassena.ninjamanagement.ninja.NinjaRepository;
 import lucassena.ninjamanagement.util.Rank;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -16,12 +14,20 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-
 import tools.jackson.databind.json.JsonMapper;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -44,18 +50,16 @@ class MissionControllerTest {
     @Autowired
     private NinjaRepository ninjaRepository;
 
-
     @Test
-    void deveListarMissoesComStatus200() throws Exception {
-
+    void shouldListMissionsWithStatus200() throws Exception {
         // ARRANGE
-        MissionModel missao1 = criarMissao(
+        MissionModel mission1 = createMission(
                 "Missão de resgate",
                 Rank.B,
                 MissionStatus.AVAILABLE
         );
 
-        MissionModel missao2 = criarMissao(
+        MissionModel mission2 = createMission(
                 "Missão de reconhecimento",
                 Rank.A,
                 MissionStatus.INACTIVE
@@ -68,50 +72,43 @@ class MissionControllerTest {
                         MediaType.APPLICATION_JSON
                 ))
                 .andExpect(jsonPath("$.content.length()").value(2))
-
-
-// Conferir a primeira missão pelo ID
+                // Check first mission by ID
                 .andExpect(jsonPath(
-                        "$.content[?(@.id == " + missao1.getId() + ")].name"
+                        "$.content[?(@.id == " + mission1.getId() + ")].name"
                 ).value(org.hamcrest.Matchers.hasItem("Missão de resgate")))
-
-// Conferir a segunda missão pelo ID
+                // Check second mission by ID
                 .andExpect(jsonPath(
-                        "$.content[?(@.id == " + missao2.getId() + ")].name"
+                        "$.content[?(@.id == " + mission2.getId() + ")].name"
                 ).value(org.hamcrest.Matchers.hasItem("Missão de reconhecimento")))
-
-
-                // Conferir paginação padrão
+                // Check default pagination
                 .andExpect(jsonPath("$.page.number").value(0))
                 .andExpect(jsonPath("$.page.size").value(10))
                 .andExpect(jsonPath("$.page.totalElements").value(2))
                 .andExpect(jsonPath("$.page.totalPages").value(1));
     }
 
-
     @Test
-    void devePaginarMissoesComOrdenacaoPorNome() throws Exception {
-
+    void shouldPaginateMissionsSortedByName() throws Exception {
         // ARRANGE
-        criarMissao(
+        createMission(
                 "Missão Zeta",
                 Rank.S,
                 MissionStatus.AVAILABLE
         );
 
-        criarMissao(
+        createMission(
                 "Missão Alfa",
                 Rank.B,
                 MissionStatus.INACTIVE
         );
 
-        criarMissao(
+        createMission(
                 "Missão Beta",
                 Rank.A,
                 MissionStatus.IN_PROGRESS
         );
 
-        // ACT + ASSERT - Primeira página
+        // ACT + ASSERT - First page
         mockMvc.perform(get("/missions")
                         .param("page", "0")
                         .param("size", "2")
@@ -125,7 +122,7 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.page.totalElements").value(3))
                 .andExpect(jsonPath("$.page.totalPages").value(2));
 
-        // ACT + ASSERT - Segunda página
+        // ACT + ASSERT - Second page
         mockMvc.perform(get("/missions")
                         .param("page", "1")
                         .param("size", "2")
@@ -139,10 +136,8 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.page.totalPages").value(2));
     }
 
-
     @Test
-    void deveRetornarListaVaziaQuandoNaoExistiremMissoes() throws Exception {
-
+    void shouldReturnEmptyListWhenNoMissionsExist() throws Exception {
         // ARRANGE
         assertEquals(0, missionRepository.count());
 
@@ -161,72 +156,67 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.page.totalPages").value(0));
     }
 
-
     @Test
-    void deveBuscarMissaoPorIdComStatus200() throws Exception {
-
+    void shouldFindMissionByIdWithStatus200() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão de proteção",
                 Rank.A,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missions/{id}", missaoId))
+        mockMvc.perform(get("/missions/{id}", missionId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
-                .andExpect(jsonPath("$.id").value(missaoId))
+                .andExpect(jsonPath("$.id").value(missionId))
                 .andExpect(jsonPath("$.name")
                         .value("Missão de proteção"))
                 .andExpect(jsonPath("$.rank").value("A"))
-                    .andExpect(jsonPath("$.status").value("AVAILABLE"));
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
     }
 
     @Test
-    void naoDeveBuscarMissaoPorIdInexistente() throws Exception {
-
+    void shouldNotFindMissionByNonExistentId() throws Exception {
         // ARRANGE
-        Long missaoIdInexistente = missionRepository.findAll()
+        Long nonExistentMissionId = missionRepository.findAll()
                 .stream()
                 .map(MissionModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
         assertFalse(
-                missionRepository.existsById(missaoIdInexistente)
+                missionRepository.existsById(nonExistentMissionId)
         );
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
-                        get("/missions/{id}", missaoIdInexistente)
+                        get("/missions/{id}", nonExistentMissionId)
                 )
                 .andExpect(status().isNotFound());
 
-        // ASSERT - Verificar que nenhum registro foi criado
+        // ASSERT - Verify no record was created
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 missionRepository.count()
         );
     }
 
-
     @Test
-    void deveCriarMissaoComStatus201() throws Exception {
-
+    void shouldCreateMissionWithStatus201() throws Exception {
         // ARRANGE
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão de resgate",
                 Rank.B
         );
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -240,32 +230,31 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.rank").value("B"))
                 .andExpect(jsonPath("$.status").value("AVAILABLE"));
 
-        // ASSERT - Confirmar persistência
+        // ASSERT - Confirm persistence
         entityManager.flush();
         entityManager.clear();
 
         assertEquals(
-                quantidadeAntes + 1,
+                countBefore + 1,
                 missionRepository.count()
         );
 
-        MissionModel missaoSalva = missionRepository.findAll()
+        MissionModel savedMission = missionRepository.findAll()
                 .stream()
-                .filter(missao ->
-                        missao.getName().equals("Missão de resgate"))
+                .filter(mission ->
+                        mission.getName().equals("Missão de resgate"))
                 .findFirst()
                 .orElseThrow();
 
-        assertEquals(Rank.B, missaoSalva.getRank());
+        assertEquals(Rank.B, savedMission.getRank());
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoSalva.getStatus()
+                savedMission.getStatus()
         );
     }
 
     @Test
-    void deveCriarMissaoRankSComStatusInicialDisponivel() throws Exception {
-
+    void shouldCreateRankSMissionWithInitialStatusAvailable() throws Exception {
         // ARRANGE
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão de alto risco",
@@ -284,31 +273,30 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.rank").value("S"))
                 .andExpect(jsonPath("$.status").value("AVAILABLE"));
 
-        // ASSERT - Confirmar persistência
+        // ASSERT - Confirm persistence
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoSalva = missionRepository.findAll()
+        MissionModel savedMission = missionRepository.findAll()
                 .stream()
-                .filter(missao ->
-                        missao.getName().equals("Missão de alto risco"))
+                .filter(mission ->
+                        mission.getName().equals("Missão de alto risco"))
                 .findFirst()
                 .orElseThrow();
 
-        assertEquals(Rank.S, missaoSalva.getRank());
+        assertEquals(Rank.S, savedMission.getRank());
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoSalva.getStatus()
+                savedMission.getStatus()
         );
     }
 
     @Test
-    void naoDeveCriarMissaoSemCamposObrigatorios() throws Exception {
-
+    void shouldNotCreateMissionWithoutRequiredFields() throws Exception {
         // ARRANGE
         String json = "{}";
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -322,23 +310,22 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.rank").exists());
 
-        // ASSERT - Nenhuma missão deve ser criada
+        // ASSERT - No mission should be created
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 missionRepository.count()
         );
     }
 
     @Test
-    void naoDeveCriarMissaoComNomeInvalido() throws Exception {
-
+    void shouldNotCreateMissionWithInvalidName() throws Exception {
         // ARRANGE
         MissionRequestDTO dto = new MissionRequestDTO(
                 "AB",
                 Rank.A
         );
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -352,28 +339,26 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.errors.name")
                         .value("Nome deve ter entre 3 e 100 caracteres"));
 
-        // ASSERT - Verificar que nada foi persistido
+        // ASSERT - Verify nothing was persisted
         entityManager.flush();
         entityManager.clear();
 
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 missionRepository.count()
         );
     }
 
-
     @Test
-    void deveAtualizarMissaoComStatus200() throws Exception {
-
+    void shouldUpdateMissionWithStatus200() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão original",
                 Rank.D,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão atualizada",
@@ -382,78 +367,76 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missions/{id}", missaoId)
+                        put("/missions/{id}", missionId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(missaoId))
+                .andExpect(jsonPath("$.id").value(missionId))
                 .andExpect(jsonPath("$.name").value("Missão atualizada"))
                 .andExpect(jsonPath("$.rank").value("A"))
                 .andExpect(jsonPath("$.status").value("AVAILABLE"));
 
-        // ASSERT - Confirmar persistência
+        // ASSERT - Confirm persistence
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        assertEquals("Missão atualizada", missaoAtualizada.getName());
-        assertEquals(Rank.A, missaoAtualizada.getRank());
+        assertEquals("Missão atualizada", updatedMission.getName());
+        assertEquals(Rank.A, updatedMission.getRank());
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
     }
 
     @Test
-    void naoDeveAtualizarMissaoInexistente() throws Exception {
-
+    void shouldNotUpdateNonExistentMission() throws Exception {
         // ARRANGE
-        Long missaoIdInexistente = missionRepository.findAll()
+        Long nonExistentMissionId = missionRepository.findAll()
                 .stream()
                 .map(MissionModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
 
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão inexistente",
                 Rank.B
         );
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missions/{id}", missaoIdInexistente)
+                        put("/missions/{id}", nonExistentMissionId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
                 .andExpect(status().isNotFound());
 
-        // ASSERT - Confirmar que nada foi criado
+        // ASSERT - Confirm nothing was created
         entityManager.flush();
         entityManager.clear();
 
-        assertEquals(quantidadeAntes, missionRepository.count());
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertEquals(countBefore, missionRepository.count());
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
     }
 
     @Test
-    void naoDeveAtualizarMissaoComDadosInvalidos() throws Exception {
-
+    void shouldNotUpdateMissionWithInvalidData() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão original",
                 Rank.B,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
                 "AB",
@@ -462,7 +445,7 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missions/{id}", missaoId)
+                        put("/missions/{id}", missionId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
@@ -473,27 +456,26 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.rank").exists());
 
-        // ASSERT - Garantir que nada foi alterado
+        // ASSERT - Ensure nothing was changed
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoSalva = missionRepository
-                .findById(missaoId)
+        MissionModel savedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        assertEquals("Missão original", missaoSalva.getName());
-        assertEquals(Rank.B, missaoSalva.getRank());
+        assertEquals("Missão original", savedMission.getName());
+        assertEquals(Rank.B, savedMission.getRank());
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoSalva.getStatus()
+                savedMission.getStatus()
         );
     }
 
     @Test
-    void deveIniciarMissaoAoDiminuirRankExigidoViaHttp() throws Exception {
-
+    void shouldStartMissionWhenRequiredRankDecreasesViaHttp() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão de rank alto",
                 Rank.A,
                 MissionStatus.AVAILABLE
@@ -504,11 +486,11 @@ class MissionControllerTest {
         ninja.setEmail("controller.diminuir.rank@example.com");
         ninja.setAge(25);
         ninja.setRank(Rank.B);
-        ninja.setMission(missao);
+        ninja.setMission(mission);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
@@ -518,48 +500,47 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missions/{id}", missaoId)
+                        put("/missions/{id}", missionId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(missaoId))
+                .andExpect(jsonPath("$.id").value(missionId))
                 .andExpect(jsonPath("$.name")
                         .value("Missão com exigência reduzida"))
                 .andExpect(jsonPath("$.rank").value("C"))
                 .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
 
-        // ASSERT - Confirmar persistência
+        // ASSERT - Confirm persistence
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        NinjaModel ninjaAtualizado = ninjaRepository
+        NinjaModel updatedNinja = ninjaRepository
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals(Rank.C, missaoAtualizada.getRank());
+        assertEquals(Rank.C, updatedMission.getRank());
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        // O vínculo deve ser preservado
-        assertNotNull(ninjaAtualizado.getMission());
+        // Link must be preserved
+        assertNotNull(updatedNinja.getMission());
         assertEquals(
-                missaoId,
-                ninjaAtualizado.getMission().getId()
+                missionId,
+                updatedNinja.getMission().getId()
         );
     }
 
     @Test
-    void deveDisponibilizarMissaoAoAumentarRankExigidoViaHttp() throws Exception {
-
+    void shouldMakeMissionAvailableWhenRequiredRankIncreasesViaHttp() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão de exigência baixa",
                 Rank.C,
                 MissionStatus.IN_PROGRESS
@@ -570,11 +551,11 @@ class MissionControllerTest {
         ninja.setEmail("controller.aumentar.rank@example.com");
         ninja.setAge(25);
         ninja.setRank(Rank.B);
-        ninja.setMission(missao);
+        ninja.setMission(mission);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
@@ -584,83 +565,80 @@ class MissionControllerTest {
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/missions/{id}", missaoId)
+                        put("/missions/{id}", missionId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(missaoId))
+                .andExpect(jsonPath("$.id").value(missionId))
                 .andExpect(jsonPath("$.name")
                         .value("Missão com exigência maior"))
                 .andExpect(jsonPath("$.rank").value("A"))
                 .andExpect(jsonPath("$.status").value("AVAILABLE"));
 
-        // ASSERT - Confirmar persistência
+        // ASSERT - Confirm persistence
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        NinjaModel ninjaAtualizado = ninjaRepository
+        NinjaModel updatedNinja = ninjaRepository
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals(Rank.A, missaoAtualizada.getRank());
+        assertEquals(Rank.A, updatedMission.getRank());
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        // O ninja continua vinculado à missão
-        assertNotNull(ninjaAtualizado.getMission());
+        // Ninja remains linked to the mission
+        assertNotNull(updatedNinja.getMission());
         assertEquals(
-                missaoId,
-                ninjaAtualizado.getMission().getId()
+                missionId,
+                updatedNinja.getMission().getId()
         );
     }
 
-
     @Test
-    void deveExcluirMissaoSemNinjasComStatus204() throws Exception {
-
+    void shouldDeleteMissionWithoutNinjasWithStatus204() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão para exclusão",
                 Rank.B,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
-        assertTrue(missionRepository.existsById(missaoId));
-        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
+        assertTrue(missionRepository.existsById(missionId));
+        assertFalse(ninjaRepository.existsByMission_Id(missionId));
 
         // ACT + ASSERT
-        mockMvc.perform(delete("/missions/{id}", missaoId))
+        mockMvc.perform(delete("/missions/{id}", missionId))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        // ASSERT - Confirmar exclusão no banco
+        // ASSERT - Confirm deletion in database
         entityManager.flush();
         entityManager.clear();
 
-        assertFalse(missionRepository.existsById(missaoId));
+        assertFalse(missionRepository.existsById(missionId));
 
         assertEquals(
-                quantidadeAntes - 1,
+                countBefore - 1,
                 missionRepository.count()
         );
     }
 
     @Test
-    void naoDeveExcluirMissaoComNinjaVinculado() throws Exception {
-
+    void shouldNotDeleteMissionWithAssignedNinja() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão com ninja vinculado",
                 Rank.B,
                 MissionStatus.AVAILABLE
@@ -671,160 +649,156 @@ class MissionControllerTest {
         ninja.setEmail("exclusao.controller@example.com");
         ninja.setAge(25);
         ninja.setRank(Rank.D);
-        ninja.setMission(missao);
+        ninja.setMission(mission);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
-        mockMvc.perform(delete("/missions/{id}", missaoId))
+        mockMvc.perform(delete("/missions/{id}", missionId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message").value(
                         "Não é possível excluir uma missão que possui ninjas vinculados"
                 ));
 
-        // ASSERT - Confirmar que nada foi excluído
+        // ASSERT - Confirm nothing was deleted
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoSalva = missionRepository
-                .findById(missaoId)
+        MissionModel savedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        NinjaModel ninjaSalvo = ninjaRepository
+        NinjaModel savedNinja = ninjaRepository
                 .findById(ninjaId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoSalva.getStatus()
+                savedMission.getStatus()
         );
 
-        assertNotNull(ninjaSalvo.getMission());
+        assertNotNull(savedNinja.getMission());
         assertEquals(
-                missaoId,
-                ninjaSalvo.getMission().getId()
+                missionId,
+                savedNinja.getMission().getId()
         );
 
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 missionRepository.count()
         );
     }
 
     @Test
-    void naoDeveExcluirMissaoInexistente() throws Exception {
-
+    void shouldNotDeleteNonExistentMission() throws Exception {
         // ARRANGE
-        Long missaoIdInexistente = missionRepository.findAll()
+        Long nonExistentMissionId = missionRepository.findAll()
                 .stream()
                 .map(MissionModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
-                        delete("/missions/{id}", missaoIdInexistente)
+                        delete("/missions/{id}", nonExistentMissionId)
                 )
                 .andExpect(status().isNotFound());
 
-        // ASSERT - Nenhum registro deve ser excluído
+        // ASSERT - No record should be deleted
         entityManager.flush();
         entityManager.clear();
 
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 missionRepository.count()
         );
 
         assertFalse(
-                missionRepository.existsById(missaoIdInexistente)
+                missionRepository.existsById(nonExistentMissionId)
         );
     }
 
-
     @Test
-    void deveAtivarMissaoInativaComStatus200() throws Exception {
-
+    void shouldActivateInactiveMissionWithStatus200() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão para ativação",
                 Rank.B,
                 MissionStatus.INACTIVE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missions/{id}/activate", missaoId))
+        mockMvc.perform(patch("/missions/{id}/activate", missionId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(missaoId))
+                .andExpect(jsonPath("$.id").value(missionId))
                 .andExpect(jsonPath("$.name")
                         .value("Missão para ativação"))
                 .andExpect(jsonPath("$.rank").value("B"))
                 .andExpect(jsonPath("$.status")
                         .value("AVAILABLE"));
 
-        // ASSERT - Confirmar persistência no banco
+        // ASSERT - Confirm persistence in database
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtivada = missionRepository
-                .findById(missaoId)
+        MissionModel activatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtivada.getStatus()
+                activatedMission.getStatus()
         );
 
-        assertEquals("Missão para ativação", missaoAtivada.getName());
-        assertEquals(Rank.B, missaoAtivada.getRank());
+        assertEquals("Missão para ativação", activatedMission.getName());
+        assertEquals(Rank.B, activatedMission.getRank());
     }
 
     @Test
-    void naoDeveAtivarMissaoJaDisponivel() throws Exception {
-
+    void shouldNotActivateAlreadyAvailableMission() throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão já disponível",
                 Rank.C,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missions/{id}/activate", missaoId))
+        mockMvc.perform(patch("/missions/{id}/activate", missionId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message")
                         .value("Só é possível ativar uma missão inativa"));
 
-        // ASSERT - Confirmar que o status não mudou
+        // ASSERT - Confirm status did not change
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoSalva = missionRepository
-                .findById(missaoId)
+        MissionModel savedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoSalva.getStatus()
+                savedMission.getStatus()
         );
 
-        assertEquals("Missão já disponível", missaoSalva.getName());
-        assertEquals(Rank.C, missaoSalva.getRank());
+        assertEquals("Missão já disponível", savedMission.getName());
+        assertEquals(Rank.C, savedMission.getRank());
     }
 
     @ParameterizedTest
@@ -832,98 +806,94 @@ class MissionControllerTest {
             value = MissionStatus.class,
             names = {"IN_PROGRESS", "COMPLETED"}
     )
-    void naoDeveAtivarMissaoEmAndamentoOuConcluida(
-            MissionStatus statusInicial) throws Exception {
-
+    void shouldNotActivateInProgressOrCompletedMission(
+            MissionStatus initialStatus) throws Exception {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão com ativação proibida",
                 Rank.A,
-                statusInicial
+                initialStatus
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(patch("/missions/{id}/activate", missaoId))
+        mockMvc.perform(patch("/missions/{id}/activate", missionId))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.message")
                         .value("Só é possível ativar uma missão inativa"));
 
-        // ASSERT - Confirmar que o status foi preservado
+        // ASSERT - Confirm status was preserved
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoSalva = missionRepository
-                .findById(missaoId)
+        MissionModel savedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        assertEquals(statusInicial, missaoSalva.getStatus());
+        assertEquals(initialStatus, savedMission.getStatus());
         assertEquals(
                 "Missão com ativação proibida",
-                missaoSalva.getName()
+                savedMission.getName()
         );
-        assertEquals(Rank.A, missaoSalva.getRank());
+        assertEquals(Rank.A, savedMission.getRank());
     }
 
     @Test
-    void naoDeveAtivarMissaoInexistente() throws Exception {
-
-        // ARRANGE - Encontrar um ID inexistente
-        Long missaoIdInexistente = missionRepository.findAll()
+    void shouldNotActivateNonExistentMission() throws Exception {
+        // ARRANGE - Find a non-existent ID
+        Long nonExistentMissionId = missionRepository.findAll()
                 .stream()
                 .map(MissionModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
         assertFalse(
-                missionRepository.existsById(missaoIdInexistente)
+                missionRepository.existsById(nonExistentMissionId)
         );
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
-        // ACT + ASSERT - Tentar ativar missão inexistente
+        // ACT + ASSERT - Try to activate non-existent mission
         mockMvc.perform(
-                        patch("/missions/{id}/activate", missaoIdInexistente)
+                        patch("/missions/{id}/activate", nonExistentMissionId)
                 )
                 .andExpect(status().isNotFound());
 
-        // ASSERT - Confirmar que nada foi alterado
+        // ASSERT - Confirm nothing was changed
         entityManager.flush();
         entityManager.clear();
 
         assertFalse(
-                missionRepository.existsById(missaoIdInexistente)
+                missionRepository.existsById(nonExistentMissionId)
         );
 
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 missionRepository.count()
         );
     }
 
-
     @Test
-    void deveRetornarContratoJsonCorretoAoConsultarMissao()
+    void shouldReturnExpectedJsonContractWhenQueryingMission()
             throws Exception {
-
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão de reconhecimento",
                 Rank.A,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missions/{id}", missaoId))
+        mockMvc.perform(get("/missions/{id}", missionId))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
-                .andExpect(jsonPath("$.id").value(missaoId))
+                .andExpect(jsonPath("$.id").value(missionId))
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.name")
                         .value("Missão de reconhecimento"))
@@ -935,60 +905,27 @@ class MissionControllerTest {
     }
 
     @Test
-    void naoDeveConsultarMissaoComIdEmFormatoInvalido()
+    void shouldNotQueryMissionWithInvalidIdFormat()
             throws Exception {
-
         // ARRANGE
-        String idInvalido = "abc";
+        String invalidId = "abc";
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
-        mockMvc.perform(get("/missions/{id}", idInvalido))
+        mockMvc.perform(get("/missions/{id}", invalidId))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(""));
 
         // ASSERT
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 missionRepository.count()
         );
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-    // METODO AUXILIAR
-    private MissionModel criarMissao(
-            String nome,
-            Rank rank,
-            MissionStatus status) {
-
-        MissionModel missao = new MissionModel();
-
-        missao.setName(nome);
-        missao.setRank(rank);
-        missao.setStatus(status);
-
-        return missionRepository.saveAndFlush(missao);
-    }
-
-
     @Test
-    void deveRetornar400QuandoOrdenacaoDeMissoesForInvalida() throws Exception {
-
+    void shouldReturn400WhenMissionSortIsInvalid() throws Exception {
         // ACT + ASSERT
         mockMvc.perform(get("/missions")
                         .param("sort", "campoInexistente,asc"))
@@ -999,10 +936,8 @@ class MissionControllerTest {
                         .value("Campo de ordenação inválido: campoInexistente"));
     }
 
-
     @Test
-    void deveLimitarPaginacaoDeMissoesA50Registros() throws Exception {
-
+    void shouldCapMissionPaginationAt50Records() throws Exception {
         // ACT + ASSERT
         mockMvc.perform(get("/missions")
                         .param("page", "0")
@@ -1012,5 +947,18 @@ class MissionControllerTest {
                 .andExpect(jsonPath("$.page.size").value(50));
     }
 
+    // HELPER METHOD
+    private MissionModel createMission(
+            String name,
+            Rank rank,
+            MissionStatus status) {
 
+        MissionModel mission = new MissionModel();
+
+        mission.setName(name);
+        mission.setRank(rank);
+        mission.setStatus(status);
+
+        return missionRepository.saveAndFlush(mission);
+    }
 }

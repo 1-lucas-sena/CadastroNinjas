@@ -7,7 +7,6 @@ import lucassena.ninjamanagement.mission.MissionStatus;
 import lucassena.ninjamanagement.ninja.NinjaModel;
 import lucassena.ninjamanagement.ninja.NinjaRepository;
 import lucassena.ninjamanagement.util.Rank;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,7 +15,11 @@ import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -36,519 +39,504 @@ class MissionStatusServiceTest {
     private EntityManager entityManager;
 
     @Test
-    void deveConsiderarNinjaQualificadoQuandoRankForSuperior() {
-
-        // ARRANGE - Criar ninja de Rank A
+    void shouldConsiderNinjaQualifiedWhenRankIsHigher() {
+        // ARRANGE - Create Rank A ninja
         NinjaModel ninja = new NinjaModel();
         ninja.setRank(Rank.A);
 
-        // Criar missão que exige Rank B
-        MissionModel missao = new MissionModel();
-        missao.setRank(Rank.B);
+        // Create mission requiring Rank B
+        MissionModel mission = new MissionModel();
+        mission.setRank(Rank.B);
 
-        // ACT - Verificar a qualificação
-        boolean qualificado = missionStatusService
-                .isNinjaQualifiedForMission(ninja, missao);
+        // ACT - Check qualification
+        boolean qualified = missionStatusService
+                .isNinjaQualifiedForMission(ninja, mission);
 
-        // ASSERT - Ninja deve ser qualificado
-        assertTrue(qualificado);
+        // ASSERT - Ninja should be qualified
+        assertTrue(qualified);
     }
 
     @Test
-    void deveConsiderarNinjaQualificadoQuandoRankForIgual() {
-
-        // ARRANGE - Criar ninja de Rank B
+    void shouldConsiderNinjaQualifiedWhenRankIsEqual() {
+        // ARRANGE - Create Rank B ninja
         NinjaModel ninja = new NinjaModel();
         ninja.setRank(Rank.B);
 
-        // Criar missão que exige Rank B
-        MissionModel missao = new MissionModel();
-        missao.setRank(Rank.B);
+        // Create mission requiring Rank B
+        MissionModel mission = new MissionModel();
+        mission.setRank(Rank.B);
 
-        // ACT - Verificar a qualificação
-        boolean qualificado = missionStatusService
-                .isNinjaQualifiedForMission(ninja, missao);
+        // ACT - Check qualification
+        boolean qualified = missionStatusService
+                .isNinjaQualifiedForMission(ninja, mission);
 
-        // ASSERT - Rank igual também é suficiente
-        assertTrue(qualificado);
+        // ASSERT - Equal rank is also sufficient
+        assertTrue(qualified);
     }
 
     @Test
-    void naoDeveConsiderarNinjaQualificadoQuandoRankForInferior() {
-
-        // ARRANGE - Criar ninja de Rank D
+    void shouldNotConsiderNinjaQualifiedWhenRankIsLower() {
+        // ARRANGE - Create Rank D ninja
         NinjaModel ninja = new NinjaModel();
         ninja.setRank(Rank.D);
 
-        // Criar missão que exige Rank A
-        MissionModel missao = new MissionModel();
-        missao.setRank(Rank.A);
+        // Create mission requiring Rank A
+        MissionModel mission = new MissionModel();
+        mission.setRank(Rank.A);
 
-        // ACT - Verificar a qualificação
-        boolean qualificado = missionStatusService
-                .isNinjaQualifiedForMission(ninja, missao);
+        // ACT - Check qualification
+        boolean qualified = missionStatusService
+                .isNinjaQualifiedForMission(ninja, mission);
 
-        // ASSERT - Ninja não possui rank suficiente
-        assertFalse(qualificado);
+        // ASSERT - Ninja does not have a high enough rank
+        assertFalse(qualified);
     }
 
     @Test
-    void deveIniciarMissaoQuandoExistirNinjaQualificado() {
-
-        // ARRANGE - Criar missão disponível
-        MissionModel missao = criarMissao(
+    void shouldStartMissionWhenQualifiedNinjaExists() {
+        // ARRANGE - Create available mission
+        MissionModel mission = createMission(
                 "Missão com ninja qualificado",
                 Rank.B,
                 MissionStatus.AVAILABLE
         );
 
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Ninja qualificado",
                 "status.qualificado@example.com",
                 Rank.A
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
-        // Vincular ninja diretamente à missão
-        ninja.setMission(missao);
+        // Assign ninja directly to mission
+        ninja.setMission(mission);
         ninjaRepository.saveAndFlush(ninja);
 
-        // ACT - Reavaliar status
-        missionStatusService.reevaluateStatus(missao);
+        // ACT - Reevaluate status
+        missionStatusService.reevaluateStatus(mission);
 
-        // ASSERT - Consultar novamente o banco
+        // ASSERT - Query database again
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missionId));
     }
 
     @Test
-    void deveManterMissaoDisponivelQuandoNenhumNinjaForQualificado() {
-
+    void shouldKeepMissionAvailableWhenNoNinjaIsQualified() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão sem ninja qualificado",
                 Rank.A,
                 MissionStatus.AVAILABLE
         );
 
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Ninja não qualificado",
                 "status.naoqualificado@example.com",
                 Rank.D
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
-        // Vincular ninja não qualificado
-        ninja.setMission(missao);
+        // Assign unqualified ninja
+        ninja.setMission(mission);
         ninjaRepository.saveAndFlush(ninja);
 
         // ACT
-        missionStatusService.reevaluateStatus(missao);
+        missionStatusService.reevaluateStatus(mission);
 
         // ASSERT
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        // O ninja continua vinculado, mesmo sem qualificação
-        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
+        // Ninja remains assigned even without qualification
+        assertTrue(ninjaRepository.existsByMission_Id(missionId));
     }
 
     @Test
-    void deveDisponibilizarMissaoQuandoNaoExistiremNinjasVinculados() {
-
-        // ARRANGE - Criar missão inicialmente em andamento
-        MissionModel missao = criarMissao(
+    void shouldMakeMissionAvailableWhenNoNinjasAreAssigned() {
+        // ARRANGE - Create mission initially in progress
+        MissionModel mission = createMission(
                 "Missão sem ninjas",
                 Rank.B,
                 MissionStatus.IN_PROGRESS
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
-        // Confirmar que não existem ninjas vinculados
-        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
+        // Confirm no ninjas are assigned
+        assertFalse(ninjaRepository.existsByMission_Id(missionId));
 
-        // ACT - Reavaliar o status
-        missionStatusService.reevaluateStatus(missao);
+        // ACT - Reevaluate status
+        missionStatusService.reevaluateStatus(mission);
 
         // ASSERT
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
+        assertFalse(ninjaRepository.existsByMission_Id(missionId));
     }
 
     @Test
-    void devePreservarStatusDeMissaoInativa() {
-
-        // ARRANGE - Criar missão inativa
-        MissionModel missao = criarMissao(
+    void shouldPreserveInactiveMissionStatus() {
+        // ARRANGE - Create inactive mission
+        MissionModel mission = createMission(
                 "Missão inativa",
                 Rank.B,
                 MissionStatus.INACTIVE
         );
 
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Ninja qualificado",
                 "status.inativa@example.com",
                 Rank.A
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
-        // Criar vínculo diretamente para testar a proteção do status
-        ninja.setMission(missao);
+        // Assign directly to test status protection
+        ninja.setMission(mission);
         ninjaRepository.saveAndFlush(ninja);
 
-        // ACT - Tentar reavaliar missão inativa
-        missionStatusService.reevaluateStatus(missao);
+        // ACT - Try to reevaluate inactive mission
+        missionStatusService.reevaluateStatus(mission);
 
-        // ASSERT - Reconsultar o banco
+        // ASSERT - Re-query database
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.INACTIVE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missionId));
     }
 
     @Test
-    void devePreservarStatusDeMissaoConcluida() {
-
+    void shouldPreserveCompletedMissionStatus() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão concluída",
                 Rank.B,
                 MissionStatus.COMPLETED
         );
 
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Ninja qualificado",
                 "status.concluida@example.com",
                 Rank.A
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
-        // Criar vínculo diretamente para testar a proteção
-        ninja.setMission(missao);
+        // Assign directly to test protection
+        ninja.setMission(mission);
         ninjaRepository.saveAndFlush(ninja);
 
         // ACT
-        missionStatusService.reevaluateStatus(missao);
+        missionStatusService.reevaluateStatus(mission);
 
         // ASSERT
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.COMPLETED,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        assertTrue(ninjaRepository.existsByMission_Id(missaoId));
+        assertTrue(ninjaRepository.existsByMission_Id(missionId));
     }
 
     @Test
-    void deveIniciarMissaoQuandoPeloMenosUmNinjaForQualificado() {
-
+    void shouldStartMissionWhenAtLeastOneNinjaIsQualified() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão com múltiplos ninjas",
                 Rank.B,
                 MissionStatus.AVAILABLE
         );
 
-        NinjaModel ninja1 = criarNinja(
+        NinjaModel ninja1 = createNinja(
                 "Ninja Rank D",
                 "status.multiplo.d@example.com",
                 Rank.D
         );
 
-        NinjaModel ninja2 = criarNinja(
+        NinjaModel ninja2 = createNinja(
                 "Ninja Rank C",
                 "status.multiplo.c@example.com",
                 Rank.C
         );
 
-        NinjaModel ninja3 = criarNinja(
+        NinjaModel ninja3 = createNinja(
                 "Ninja Rank A",
                 "status.multiplo.a@example.com",
                 Rank.A
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
-        // Vincular os três ninjas
-        ninja1.setMission(missao);
-        ninja2.setMission(missao);
-        ninja3.setMission(missao);
+        // Assign all three ninjas
+        ninja1.setMission(mission);
+        ninja2.setMission(mission);
+        ninja3.setMission(mission);
 
         ninjaRepository.saveAndFlush(ninja1);
         ninjaRepository.saveAndFlush(ninja2);
         ninjaRepository.saveAndFlush(ninja3);
 
-        // ACT - Reavaliar o status
-        missionStatusService.reevaluateStatus(missao);
+        // ACT - Reevaluate status
+        missionStatusService.reevaluateStatus(mission);
 
-        // ASSERT - Consultar novamente o banco
+        // ASSERT - Query database again
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
         assertEquals(
                 3,
-                ninjaRepository.findByMission_Id(missaoId).size()
+                ninjaRepository.findByMission_Id(missionId).size()
         );
     }
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void naoDeveReavaliarStatusSemTransacaoAtiva() {
+    void shouldNotReevaluateStatusWithoutActiveTransaction() {
+        // ARRANGE - Create mission only in memory
+        MissionModel mission = new MissionModel();
+        mission.setName("Missão sem transação");
+        mission.setRank(Rank.B);
+        mission.setStatus(MissionStatus.AVAILABLE);
 
-        // ARRANGE - Criar uma missão apenas em memória
-        MissionModel missao = new MissionModel();
-        missao.setName("Missão sem transação");
-        missao.setRank(Rank.B);
-        missao.setStatus(MissionStatus.AVAILABLE);
-
-        // ACT + ASSERT - Verificar exigência de transação
+        // ACT + ASSERT - Verify transaction requirement
         assertThrows(
                 IllegalTransactionStateException.class,
-                () -> missionStatusService.reevaluateStatus(missao)
+                () -> missionStatusService.reevaluateStatus(mission)
         );
 
-        // O status não deve ter sido alterado
+        // Status must not have been changed
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missao.getStatus()
+                mission.getStatus()
         );
     }
 
     @Test
-    void deveManterMissaoEmAndamentoQuandoExisteNinjaQualificado() {
-
-        // ARRANGE - Criar missão em andamento
-        MissionModel missao = criarMissao(
+    void shouldKeepMissionInProgressWhenQualifiedNinjaExists() {
+        // ARRANGE - Create mission in progress
+        MissionModel mission = createMission(
                 "Missão em andamento com ninja qualificado",
                 Rank.B,
                 MissionStatus.IN_PROGRESS
         );
 
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Ninja qualificado",
                 "status.mantem.andamento@example.com",
                 Rank.A
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
-        // Vincular ninja à missão
-        ninja.setMission(missao);
+        // Assign ninja to mission
+        ninja.setMission(mission);
         ninjaRepository.saveAndFlush(ninja);
 
-        // Confirmar a situação inicial
+        // Confirm initial state
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missao.getStatus()
+                mission.getStatus()
         );
 
-        // ACT - Reavaliar status
-        missionStatusService.reevaluateStatus(missao);
+        // ACT - Reevaluate status
+        missionStatusService.reevaluateStatus(mission);
 
-        // ASSERT - Consultar novamente o banco
+        // ASSERT - Query database again
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        NinjaModel ninjaAtualizado = ninjaRepository
+        NinjaModel updatedNinja = ninjaRepository
                 .findById(ninjaId)
                 .orElseThrow();
 
-        // Missão permanece em andamento
+        // Mission stays in progress
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        // Ninja continua vinculado
-        assertNotNull(ninjaAtualizado.getMission());
+        // Ninja remains assigned
+        assertNotNull(updatedNinja.getMission());
 
         assertEquals(
-                missaoId,
-                ninjaAtualizado.getMission().getId()
+                missionId,
+                updatedNinja.getMission().getId()
         );
     }
 
     @Test
-    void deveDisponibilizarMissaoQuandoRestamApenasNinjasNaoQualificados() {
-
-        // ARRANGE - Criar missão em andamento
-        MissionModel missao = criarMissao(
+    void shouldMakeMissionAvailableWhenOnlyUnqualifiedNinjasRemain() {
+        // ARRANGE - Create mission in progress
+        MissionModel mission = createMission(
                 "Missão sem qualificados restantes",
                 Rank.A,
                 MissionStatus.IN_PROGRESS
         );
 
-        NinjaModel ninja1 = criarNinja(
+        NinjaModel ninja1 = createNinja(
                 "Ninja Rank D",
                 "status.restante.d@example.com",
                 Rank.D
         );
 
-        NinjaModel ninja2 = criarNinja(
+        NinjaModel ninja2 = createNinja(
                 "Ninja Rank C",
                 "status.restante.c@example.com",
                 Rank.C
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninja1Id = ninja1.getId();
         Long ninja2Id = ninja2.getId();
 
-        // Vincular os ninjas não qualificados
-        ninja1.setMission(missao);
-        ninja2.setMission(missao);
+        // Assign unqualified ninjas
+        ninja1.setMission(mission);
+        ninja2.setMission(mission);
 
         ninjaRepository.saveAndFlush(ninja1);
         ninjaRepository.saveAndFlush(ninja2);
 
-        // Confirmar a situação inicial
+        // Confirm initial state
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missao.getStatus()
+                mission.getStatus()
         );
 
         assertEquals(
                 2,
-                ninjaRepository.findByMission_Id(missaoId).size()
+                ninjaRepository.findByMission_Id(missionId).size()
         );
 
-        // ACT - Reavaliar status
-        missionStatusService.reevaluateStatus(missao);
+        // ACT - Reevaluate status
+        missionStatusService.reevaluateStatus(mission);
 
-        // ASSERT - Consultar novamente o banco
+        // ASSERT - Query database again
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        NinjaModel ninja1Atualizado = ninjaRepository
+        NinjaModel updatedNinja1 = ninjaRepository
                 .findById(ninja1Id)
                 .orElseThrow();
 
-        NinjaModel ninja2Atualizado = ninjaRepository
+        NinjaModel updatedNinja2 = ninjaRepository
                 .findById(ninja2Id)
                 .orElseThrow();
 
-        // Missão volta a ficar disponível
+        // Mission returns to available
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        // Ambos os ninjas continuam vinculados
-        assertNotNull(ninja1Atualizado.getMission());
-        assertNotNull(ninja2Atualizado.getMission());
+        // Both ninjas remain assigned
+        assertNotNull(updatedNinja1.getMission());
+        assertNotNull(updatedNinja2.getMission());
 
         assertEquals(
-                missaoId,
-                ninja1Atualizado.getMission().getId()
+                missionId,
+                updatedNinja1.getMission().getId()
         );
 
         assertEquals(
-                missaoId,
-                ninja2Atualizado.getMission().getId()
+                missionId,
+                updatedNinja2.getMission().getId()
         );
 
-        // Os dois vínculos permanecem no banco
+        // Both assignments remain in database
         assertEquals(
                 2,
-                ninjaRepository.findByMission_Id(missaoId).size()
+                ninjaRepository.findByMission_Id(missionId).size()
         );
     }
 
-    private MissionModel criarMissao(
-            String nome,
+    private MissionModel createMission(
+            String name,
             Rank rank,
             MissionStatus status) {
+        MissionModel mission = new MissionModel();
+        mission.setName(name);
+        mission.setRank(rank);
+        mission.setStatus(status);
 
-        MissionModel missao = new MissionModel();
-        missao.setName(nome);
-        missao.setRank(rank);
-        missao.setStatus(status);
-
-        return missionRepository.saveAndFlush(missao);
+        return missionRepository.saveAndFlush(mission);
     }
 
-    private NinjaModel criarNinja(
-            String nome,
+    private NinjaModel createNinja(
+            String name,
             String email,
             Rank rank) {
-
         NinjaModel ninja = new NinjaModel();
-        ninja.setName(nome);
+        ninja.setName(name);
         ninja.setEmail(email);
         ninja.setAge(25);
         ninja.setRank(rank);
 
         return ninjaRepository.saveAndFlush(ninja);
     }
-
 }

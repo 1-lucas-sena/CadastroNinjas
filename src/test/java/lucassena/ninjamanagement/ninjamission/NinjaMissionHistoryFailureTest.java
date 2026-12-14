@@ -1,4 +1,3 @@
-
 package lucassena.ninjamanagement.ninjamission;
 
 import lucassena.ninjamanagement.mission.MissionModel;
@@ -8,7 +7,6 @@ import lucassena.ninjamanagement.missionhistory.MissionHistoryService;
 import lucassena.ninjamanagement.ninja.NinjaModel;
 import lucassena.ninjamanagement.ninja.NinjaRepository;
 import lucassena.ninjamanagement.util.Rank;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -16,9 +14,12 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -38,24 +39,23 @@ class NinjaMissionHistoryFailureTest {
     private MissionHistoryService missionHistoryService;
 
     @Test
-    void naoDeveConcluirMissaoQuandoRegistroHistoricoFalha() {
-
+    void shouldNotCompleteMissionWhenHistoryRecordingFails() {
         // ARRANGE
-        MissionModel missao = new MissionModel();
-        missao.setName("Missão com falha no histórico");
-        missao.setRank(Rank.B);
-        missao.setStatus(MissionStatus.IN_PROGRESS);
-        missao = missionRepository.saveAndFlush(missao);
+        MissionModel mission = new MissionModel();
+        mission.setName("Missão com falha no histórico");
+        mission.setRank(Rank.B);
+        mission.setStatus(MissionStatus.IN_PROGRESS);
+        mission = missionRepository.saveAndFlush(mission);
 
         NinjaModel ninja = new NinjaModel();
         ninja.setName("Ninja de teste");
         ninja.setEmail("ninja.falha.historico@example.com");
         ninja.setAge(25);
         ninja.setRank(Rank.A);
-        ninja.setMission(missao);
+        ninja.setMission(mission);
         ninja = ninjaRepository.saveAndFlush(ninja);
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
         doThrow(new IllegalStateException("Falha ao registrar histórico"))
@@ -65,22 +65,22 @@ class NinjaMissionHistoryFailureTest {
         // ACT + ASSERT
         assertThrows(
                 IllegalStateException.class,
-                () -> ninjaMissionService.completeMission(missaoId)
+                () -> ninjaMissionService.completeMission(missionId)
         );
 
         verify(missionHistoryService)
                 .recordCompletedMission(any(), anyList());
 
-        // Como a falha ocorre antes das alterações:
+        // Since the failure occurs before committing changes:
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missionRepository.findById(missaoId)
+                missionRepository.findById(missionId)
                         .orElseThrow()
                         .getStatus()
         );
 
         assertEquals(
-                missaoId,
+                missionId,
                 ninjaRepository.findById(ninjaId)
                         .orElseThrow()
                         .getMission()

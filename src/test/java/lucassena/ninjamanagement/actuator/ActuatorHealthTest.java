@@ -1,4 +1,3 @@
-
 package lucassena.ninjamanagement.actuator;
 
 import org.junit.jupiter.api.Test;
@@ -21,8 +20,7 @@ class ActuatorHealthTest {
     private MockMvc mockMvc;
 
     @Test
-    void deveRetornarUpNoEndpointDeSaude() throws Exception {
-
+    void shouldReturnUpOnHealthEndpoint() throws Exception {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
