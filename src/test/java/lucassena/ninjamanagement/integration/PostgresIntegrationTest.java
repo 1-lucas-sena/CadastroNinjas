@@ -1,38 +1,35 @@
-
 package lucassena.ninjamanagement.integration;
 
-
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.dao.DataIntegrityViolationException;
-import java.sql.SQLException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.util.concurrent.Callable;
-
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.web.servlet.MockMvc;
-
+import java.sql.SQLException;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -55,18 +52,16 @@ class PostgresIntegrationTest {
     private DataSource dataSource;
 
     @Test
-    void deveInicializarPostgreSQLEAplicarMigrationV1() {
-
-
-        String versaoBanco = jdbcTemplate.queryForObject(
+    void shouldStartPostgreSqlAndApplyMigrationV1() {
+        String databaseVersion = jdbcTemplate.queryForObject(
                 "SELECT version()",
                 String.class
         );
 
-        assertNotNull(versaoBanco);
-        assertTrue(versaoBanco.contains("PostgreSQL"));
+        assertNotNull(databaseVersion);
+        assertTrue(databaseVersion.contains("PostgreSQL"));
 
-        Integer migrationsAplicadas = jdbcTemplate.queryForObject(
+        Integer appliedMigrations = jdbcTemplate.queryForObject(
                 """
                 SELECT COUNT(*)
                 FROM flyway_schema_history
@@ -76,155 +71,139 @@ class PostgresIntegrationTest {
                 Integer.class
         );
 
-        assertEquals(1, migrationsAplicadas);
+        assertEquals(1, appliedMigrations);
 
-        for (String tabela : new String[]{"tb_cadastro", "tb_missoes"}) {
-
-            Boolean existe = jdbcTemplate.queryForObject(
-                    "SELECT to_regclass('public." + tabela + "') IS NOT NULL",
+        for (String table : new String[]{"tb_cadastro", "tb_missoes"}) {
+            Boolean exists = jdbcTemplate.queryForObject(
+                    "SELECT to_regclass('public." + table + "') IS NOT NULL",
                     Boolean.class
             );
 
-            assertEquals(Boolean.TRUE, existe);
+            assertEquals(Boolean.TRUE, exists);
         }
     }
 
-
     @Test
-    void devePermitirApenasUmCadastroComMesmoEmailEmRequisicoesSimultaneas()
+    void shouldAllowOnlyOneRegistrationWithSameEmailInConcurrentRequests()
             throws Exception {
+        String email = "concurrency-" + UUID.randomUUID() + "@test.com";
 
-        String email = "concorrencia-" + UUID.randomUUID() + "@teste.com";
-
-        String corpo = """
+        String payload = """
             {
-                "name": "Ninja Concorrente",
+                "name": "Concurrent Ninja",
                 "email": "%s",
                 "age": 20,
                 "rank": "A"
             }
             """.formatted(email);
 
-        CountDownLatch preparados = new CountDownLatch(2);
-        CountDownLatch iniciar = new CountDownLatch(1);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
 
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Callable<Integer> registration = () -> {
+                ready.countDown();
 
-            java.util.concurrent.Callable<Integer> cadastro = () -> {
-                preparados.countDown();
-
-                if (!iniciar.await(10, TimeUnit.SECONDS)) {
+                if (!start.await(10, TimeUnit.SECONDS)) {
                     throw new IllegalStateException(
-                            "Tempo excedido aguardando início das requisições"
+                            "Timeout waiting for requests to start"
                     );
                 }
 
                 return mockMvc.perform(
                         post("/ninjas")
                                 .contentType("application/json")
-                                .content(corpo)
+                                .content(payload)
                 ).andReturn().getResponse().getStatus();
             };
 
-            Future<Integer> primeira = executor.submit(cadastro);
-            Future<Integer> segunda = executor.submit(cadastro);
+            Future<Integer> first = executor.submit(registration);
+            Future<Integer> second = executor.submit(registration);
 
-            assertTrue(preparados.await(10, TimeUnit.SECONDS));
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
 
-            iniciar.countDown();
+            start.countDown();
 
-            int statusPrimeira = primeira.get(30, TimeUnit.SECONDS);
-            int statusSegunda = segunda.get(30, TimeUnit.SECONDS);
+            int firstStatus = first.get(30, TimeUnit.SECONDS);
+            int secondStatus = second.get(30, TimeUnit.SECONDS);
 
             assertTrue(
-                    (statusPrimeira == 201 && statusSegunda == 409)
-                            || (statusPrimeira == 409 && statusSegunda == 201),
-                    "Esperado um HTTP 201 e um HTTP 409, mas recebidos: "
-                            + statusPrimeira + " e " + statusSegunda
+                    (firstStatus == 201 && secondStatus == 409)
+                            || (firstStatus == 409 && secondStatus == 201),
+                    "Expected one HTTP 201 and one HTTP 409, but received: "
+                            + firstStatus + " and " + secondStatus
             );
         }
 
-        Integer quantidade = jdbcTemplate.queryForObject(
+        Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM tb_cadastro WHERE email = ?",
                 Integer.class,
                 email
         );
 
-        assertEquals(1, quantidade);
+        assertEquals(1, count);
     }
 
-
-
     @Test
-    void deveImpedirEmailDuplicadoEmTransacoesConcorrentes()
+    void shouldPreventDuplicateEmailInConcurrentTransactions()
             throws Exception {
+        String email = "transactions-" + UUID.randomUUID() + "@test.com";
 
-        String email = "transacoes-" + UUID.randomUUID() + "@teste.com";
+        CountDownLatch queriesCompleted = new CountDownLatch(2);
+        CountDownLatch startInsertions = new CountDownLatch(1);
 
-        CountDownLatch consultasConcluidas = new CountDownLatch(2);
-        CountDownLatch iniciarInsercoes = new CountDownLatch(1);
-
-        Callable<Integer> cadastro = () -> {
-
+        Callable<Integer> registration = () -> {
             try (Connection connection = dataSource.getConnection()) {
-
                 connection.setAutoCommit(false);
 
                 try {
-
-                    try (PreparedStatement consulta = connection.prepareStatement(
+                    try (PreparedStatement query = connection.prepareStatement(
                             "SELECT COUNT(*) FROM tb_cadastro WHERE email = ?"
                     )) {
-                        consulta.setString(1, email);
+                        query.setString(1, email);
 
-                        try (var resultado = consulta.executeQuery()) {
-                            resultado.next();
-                            assertEquals(0, resultado.getInt(1));
+                        try (var resultSet = query.executeQuery()) {
+                            resultSet.next();
+                            assertEquals(0, resultSet.getInt(1));
                         }
                     }
 
-                    consultasConcluidas.countDown();
+                    queriesCompleted.countDown();
 
-                    if (!iniciarInsercoes.await(10, TimeUnit.SECONDS)) {
+                    if (!startInsertions.await(10, TimeUnit.SECONDS)) {
                         throw new IllegalStateException(
-                                "Tempo excedido aguardando as inserções"
+                                "Timeout waiting for insertions"
                         );
                     }
 
-
-                    try (PreparedStatement insercao = connection.prepareStatement(
+                    try (PreparedStatement insertion = connection.prepareStatement(
                             """
                             INSERT INTO tb_cadastro
                                 (nome, email, idade, rank)
                             VALUES (?, ?, ?, ?)
                             """
                     )) {
-                        insercao.setString(1, "Ninja Concorrente");
-                        insercao.setString(2, email);
-                        insercao.setInt(3, 20);
-                        insercao.setString(4, "A");
+                        insertion.setString(1, "Concurrent Ninja");
+                        insertion.setString(2, email);
+                        insertion.setInt(3, 20);
+                        insertion.setString(4, "A");
 
-                        insercao.executeUpdate();
+                        insertion.executeUpdate();
                     }
 
                     connection.commit();
 
-
                     return 1;
-
                 } catch (SQLException exception) {
-
                     connection.rollback();
 
-                    // 23505 é o SQLSTATE de violação de unicidade.
+                    // 23505 is the SQLSTATE for unique violation.
                     if ("23505".equals(exception.getSQLState())) {
                         return 0;
                     }
 
                     throw exception;
-
                 } catch (Exception exception) {
-
                     connection.rollback();
                     throw exception;
                 }
@@ -232,47 +211,43 @@ class PostgresIntegrationTest {
         };
 
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Future<Integer> first = executor.submit(registration);
+            Future<Integer> second = executor.submit(registration);
 
-            Future<Integer> primeira = executor.submit(cadastro);
-            Future<Integer> segunda = executor.submit(cadastro);
+            boolean bothQueried =
+                    queriesCompleted.await(10, TimeUnit.SECONDS);
 
-
-            boolean ambasConsultaram =
-                    consultasConcluidas.await(10, TimeUnit.SECONDS);
-
-            iniciarInsercoes.countDown();
+            startInsertions.countDown();
 
             assertTrue(
-                    ambasConsultaram,
-                    "As duas transações deveriam concluir a consulta inicial"
+                    bothQueried,
+                    "Both transactions should complete the initial query"
             );
 
-            int resultadoPrimeira = primeira.get(30, TimeUnit.SECONDS);
-            int resultadoSegunda = segunda.get(30, TimeUnit.SECONDS);
+            int firstResult = first.get(30, TimeUnit.SECONDS);
+            int secondResult = second.get(30, TimeUnit.SECONDS);
 
             assertEquals(
                     1,
-                    resultadoPrimeira + resultadoSegunda,
-                    "Exatamente uma transação deve confirmar o cadastro"
+                    firstResult + secondResult,
+                    "Exactly one transaction should commit the registration"
             );
         }
 
-        Integer quantidade = jdbcTemplate.queryForObject(
+        Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM tb_cadastro WHERE email = ?",
                 Integer.class,
                 email
         );
 
-        assertEquals(1, quantidade);
+        assertEquals(1, count);
     }
 
-
     @Test
-    void deveImpedirCadastroComMissaoInexistente() {
-
+    void shouldPreventRegistrationWithNonExistentMission() {
         // ARRANGE
-        String email = "fk-" + UUID.randomUUID() + "@teste.com";
-        long missaoInexistente = -1L;
+        String email = "fk-" + UUID.randomUUID() + "@test.com";
+        long nonExistentMissionId = -1L;
 
         // ACT
         DataIntegrityViolationException exception = assertThrows(
@@ -283,53 +258,51 @@ class PostgresIntegrationTest {
                             (nome, email, idade, rank, missoes_id)
                         VALUES (?, ?, ?, ?, ?)
                         """,
-                        "Ninja Teste FK",
+                        "FK Test Ninja",
                         email,
                         20,
                         "A",
-                        missaoInexistente
+                        nonExistentMissionId
                 )
         );
 
         // ASSERT
-        SQLException erroSql =
+        SQLException sqlError =
                 (SQLException) exception.getMostSpecificCause();
 
-        assertEquals("23503", erroSql.getSQLState());
+        assertEquals("23503", sqlError.getSQLState());
 
-        Integer quantidade = jdbcTemplate.queryForObject(
+        Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM tb_cadastro WHERE email = ?",
                 Integer.class,
                 email
         );
 
-        assertEquals(0, quantidade);
+        assertEquals(0, count);
     }
 
-
     @Test
-    void deveImpedirEmailDuplicadoDiretamenteNoBanco() {
-
+    void shouldPreventDuplicateEmailDirectlyInDatabase() {
         // ARRANGE
-        String email = "unique-" + UUID.randomUUID() + "@teste.com";
+        String email = "unique-" + UUID.randomUUID() + "@test.com";
 
-        // Primeiro cadastro: deve funcionar.
-        int inseridos = jdbcTemplate.update(
+        // First insert: should succeed.
+        int insertedRows = jdbcTemplate.update(
                 """
                 INSERT INTO tb_cadastro
                     (nome, email, idade, rank)
                 VALUES (?, ?, ?, ?)
                 """,
-                "Primeiro Ninja",
+                "First Ninja",
                 email,
                 20,
                 "A"
         );
 
-        assertEquals(1, inseridos);
+        assertEquals(1, insertedRows);
 
         // ACT
-        // Segundo cadastro: mesmo e-mail, sem passar pelo NinjaService.
+        // Second insert: same email, bypassing NinjaService.
         DataIntegrityViolationException exception = assertThrows(
                 DataIntegrityViolationException.class,
                 () -> jdbcTemplate.update(
@@ -338,7 +311,7 @@ class PostgresIntegrationTest {
                             (nome, email, idade, rank)
                         VALUES (?, ?, ?, ?)
                         """,
-                        "Segundo Ninja",
+                        "Second Ninja",
                         email,
                         25,
                         "S"
@@ -346,20 +319,17 @@ class PostgresIntegrationTest {
         );
 
         // ASSERT
-        SQLException erroSql =
+        SQLException sqlError =
                 (SQLException) exception.getMostSpecificCause();
 
-        assertEquals("23505", erroSql.getSQLState());
+        assertEquals("23505", sqlError.getSQLState());
 
-        Integer quantidade = jdbcTemplate.queryForObject(
+        Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM tb_cadastro WHERE email = ?",
                 Integer.class,
                 email
         );
 
-        assertEquals(1, quantidade);
+        assertEquals(1, count);
     }
-
-
-
 }

@@ -1,26 +1,29 @@
 package lucassena.ninjamanagement.mission;
 
 import jakarta.persistence.EntityManager;
-import lucassena.ninjamanagement.exception.ResourceNotFoundException;
 import lucassena.ninjamanagement.exception.BusinessRuleException;
+import lucassena.ninjamanagement.exception.ResourceNotFoundException;
 import lucassena.ninjamanagement.ninja.NinjaModel;
 import lucassena.ninjamanagement.ninja.NinjaRepository;
 import lucassena.ninjamanagement.util.Rank;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 
-
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -39,31 +42,29 @@ class MissionServiceTest {
     @Autowired
     private EntityManager entityManager;
 
-    private MissionModel criarMissao(
-            String nome,
+    private MissionModel createMission(
+            String name,
             Rank rank,
             MissionStatus status) {
 
-        MissionModel missao = new MissionModel();
-        missao.setName(nome);
-        missao.setRank(rank);
-        missao.setStatus(status);
+        MissionModel mission = new MissionModel();
+        mission.setName(name);
+        mission.setRank(rank);
+        mission.setStatus(status);
 
-        return missionRepository.saveAndFlush(missao);
+        return missionRepository.saveAndFlush(mission);
     }
 
-
     @Test
-    void deveListarMissoesCadastradas() {
-
-        // ARRANGE - Criar duas missões
-        MissionModel missao1 = criarMissao(
+    void shouldListRegisteredMissions() {
+        // ARRANGE - Create two missions
+        MissionModel mission1 = createMission(
                 "Missão de resgate",
                 Rank.B,
                 MissionStatus.AVAILABLE
         );
 
-        MissionModel missao2 = criarMissao(
+        MissionModel mission2 = createMission(
                 "Missão de reconhecimento",
                 Rank.A,
                 MissionStatus.INACTIVE
@@ -73,43 +74,40 @@ class MissionServiceTest {
                 0, 10, Sort.by("id").ascending()
         );
 
-        // ACT - Listar missões
-        Page<MissionResponseDTO> resultado =
+        // ACT - List missions
+        Page<MissionResponseDTO> result =
                 missionService.listMissions(pageable);
 
-        // ASSERT - Verificar paginação
-        assertNotNull(resultado);
-        assertEquals(2, resultado.getTotalElements());
-        assertEquals(1, resultado.getTotalPages());
-        assertEquals(2, resultado.getContent().size());
-        assertEquals(0, resultado.getNumber());
-        assertEquals(10, resultado.getSize());
+        // ASSERT - Verify pagination
+        assertNotNull(result);
+        assertEquals(2, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertEquals(2, result.getContent().size());
+        assertEquals(0, result.getNumber());
+        assertEquals(10, result.getSize());
 
-        // Verificar os dados da primeira missão
-        assertTrue(resultado.getContent().stream()
-                .anyMatch(missao ->
-                        missao.getId().equals(missao1.getId())
-                                && missao.getName().equals("Missão de resgate")
-                                && missao.getRank() == Rank.B
-                                && missao.getStatus() == MissionStatus.AVAILABLE
+        // Check first mission data
+        assertTrue(result.getContent().stream()
+                .anyMatch(mission ->
+                        mission.getId().equals(mission1.getId())
+                                && mission.getName().equals("Missão de resgate")
+                                && mission.getRank() == Rank.B
+                                && mission.getStatus() == MissionStatus.AVAILABLE
                 ));
 
-        // Verificar os dados da segunda missão
-        assertTrue(resultado.getContent().stream()
-                .anyMatch(missao ->
-                        missao.getId().equals(missao2.getId())
-                                && missao.getName().equals("Missão de reconhecimento")
-                                && missao.getRank() == Rank.A
-                                && missao.getStatus() == MissionStatus.INACTIVE
+        // Check second mission data
+        assertTrue(result.getContent().stream()
+                .anyMatch(mission ->
+                        mission.getId().equals(mission2.getId())
+                                && mission.getName().equals("Missão de reconhecimento")
+                                && mission.getRank() == Rank.A
+                                && mission.getStatus() == MissionStatus.INACTIVE
                 ));
     }
 
-
-
     @Test
-    void deveRetornarListaVaziaQuandoNaoExistiremMissoes() {
-
-        // ARRANGE - Confirmar que não existem missões
+    void shouldReturnEmptyListWhenNoMissionsExist() {
+        // ARRANGE - Confirm no missions exist
         assertEquals(0, missionRepository.count());
 
         Pageable pageable = PageRequest.of(
@@ -117,180 +115,174 @@ class MissionServiceTest {
         );
 
         // ACT
-        Page<MissionResponseDTO> resultado =
+        Page<MissionResponseDTO> result =
                 missionService.listMissions(pageable);
 
         // ASSERT
-        assertNotNull(resultado);
-        assertTrue(resultado.isEmpty());
-        assertEquals(0, resultado.getTotalElements());
-        assertEquals(0, resultado.getTotalPages());
-        assertEquals(0, resultado.getNumber());
-        assertEquals(10, resultado.getSize());
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        assertEquals(0, result.getTotalElements());
+        assertEquals(0, result.getTotalPages());
+        assertEquals(0, result.getNumber());
+        assertEquals(10, result.getSize());
     }
 
-
     @Test
-    void deveBuscarMissaoPorIdExistente() {
-
+    void shouldFindMissionByExistingId() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão de proteção",
                 Rank.A,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         // ACT
-        MissionResponseDTO resultado =
-                missionService.getMissionById(missaoId);
+        MissionResponseDTO result =
+                missionService.getMissionById(missionId);
 
         // ASSERT
-        assertNotNull(resultado);
+        assertNotNull(result);
 
-        assertEquals(missaoId, resultado.getId());
-        assertEquals("Missão de proteção", resultado.getName());
-        assertEquals(Rank.A, resultado.getRank());
-        assertEquals(MissionStatus.AVAILABLE, resultado.getStatus());
+        assertEquals(missionId, result.getId());
+        assertEquals("Missão de proteção", result.getName());
+        assertEquals(Rank.A, result.getRank());
+        assertEquals(MissionStatus.AVAILABLE, result.getStatus());
     }
 
     @Test
-    void naoDeveBuscarMissaoPorIdInexistente() {
-
-        // ARRANGE - Obter um ID inexistente
-        Long missaoIdInexistente = missionRepository.findAll().stream()
+    void shouldNotFindMissionByNonExistentId() {
+        // ARRANGE - Get a non-existent ID
+        Long nonExistentMissionId = missionRepository.findAll().stream()
                 .map(MissionModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
 
         // ACT + ASSERT
-        ResourceNotFoundException excecao = assertThrows(
+        ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
-                () -> missionService.getMissionById(missaoIdInexistente)
+                () -> missionService.getMissionById(nonExistentMissionId)
         );
 
         assertEquals(
                 "Missão não encontrada",
-                excecao.getMessage()
+                exception.getMessage()
         );
 
-        // Confirmar que a consulta não criou registros
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        // Confirm query did not create records
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
     }
 
     @Test
-    void deveCriarMissaoComDadosValidos() {
-
-        // ARRANGE - Preparar dados da missão
+    void shouldCreateMissionWithValidData() {
+        // ARRANGE - Prepare mission data
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão de resgate",
                 Rank.B
         );
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
-        // ACT - Criar missão pelo service
-        MissionResponseDTO resultado =
+        // ACT - Create mission via service
+        MissionResponseDTO result =
                 missionService.createMission(dto);
 
-        // ASSERT - Verificar o retorno
-        assertNotNull(resultado);
-        assertNotNull(resultado.getId());
+        // ASSERT - Verify returned DTO
+        assertNotNull(result);
+        assertNotNull(result.getId());
 
-        assertEquals("Missão de resgate", resultado.getName());
-        assertEquals(Rank.B, resultado.getRank());
-        assertEquals(MissionStatus.AVAILABLE, resultado.getStatus());
+        assertEquals("Missão de resgate", result.getName());
+        assertEquals(Rank.B, result.getRank());
+        assertEquals(MissionStatus.AVAILABLE, result.getStatus());
 
-        // Verificar persistência
+        // Verify persistence
         entityManager.flush();
         entityManager.clear();
 
         assertEquals(
-                quantidadeAntes + 1,
+                countBefore + 1,
                 missionRepository.count()
         );
 
-        MissionModel missaoSalva = missionRepository
-                .findById(resultado.getId())
+        MissionModel savedMission = missionRepository
+                .findById(result.getId())
                 .orElseThrow();
 
-        assertEquals("Missão de resgate", missaoSalva.getName());
-        assertEquals(Rank.B, missaoSalva.getRank());
-        assertEquals(MissionStatus.AVAILABLE, missaoSalva.getStatus());
+        assertEquals("Missão de resgate", savedMission.getName());
+        assertEquals(Rank.B, savedMission.getRank());
+        assertEquals(MissionStatus.AVAILABLE, savedMission.getStatus());
     }
 
     @Test
-    void deveCriarMissoesComStatusInicialDisponivel() {
-
-        // ARRANGE - Preparar missões com ranks diferentes
-        MissionRequestDTO missaoRankD = new MissionRequestDTO(
+    void shouldCreateMissionsWithInitialStatusAvailable() {
+        // ARRANGE - Prepare missions with different ranks
+        MissionRequestDTO rankDMission = new MissionRequestDTO(
                 "Missão simples",
                 Rank.D
         );
 
-        MissionRequestDTO missaoRankS = new MissionRequestDTO(
+        MissionRequestDTO rankSMission = new MissionRequestDTO(
                 "Missão extremamente difícil",
                 Rank.S
         );
 
-        // ACT - Criar as duas missões
-        MissionResponseDTO resultadoD =
-                missionService.createMission(missaoRankD);
+        // ACT - Create both missions
+        MissionResponseDTO resultD =
+                missionService.createMission(rankDMission);
 
-        MissionResponseDTO resultadoS =
-                missionService.createMission(missaoRankS);
+        MissionResponseDTO resultS =
+                missionService.createMission(rankSMission);
 
-        // ASSERT - Verificar status inicial
+        // ASSERT - Verify initial status
         assertEquals(
                 MissionStatus.AVAILABLE,
-                resultadoD.getStatus()
+                resultD.getStatus()
         );
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                resultadoS.getStatus()
+                resultS.getStatus()
         );
 
-        // Confirmar os dados persistidos
+        // Confirm persisted data
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoD = missionRepository
-                .findById(resultadoD.getId())
+        MissionModel missionD = missionRepository
+                .findById(resultD.getId())
                 .orElseThrow();
 
-        MissionModel missaoS = missionRepository
-                .findById(resultadoS.getId())
+        MissionModel missionS = missionRepository
+                .findById(resultS.getId())
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoD.getStatus()
+                missionD.getStatus()
         );
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoS.getStatus()
+                missionS.getStatus()
         );
 
-        assertEquals(Rank.D, missaoD.getRank());
-        assertEquals(Rank.S, missaoS.getRank());
+        assertEquals(Rank.D, missionD.getRank());
+        assertEquals(Rank.S, missionS.getRank());
     }
 
     @Test
-    void deveAtualizarNomeERankDaMissao() {
-
+    void shouldUpdateMissionNameAndRank() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão original",
                 Rank.D,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão atualizada",
@@ -298,71 +290,69 @@ class MissionServiceTest {
         );
 
         // ACT
-        MissionResponseDTO resultado =
-                missionService.updateMission(missaoId, dto);
+        MissionResponseDTO result =
+                missionService.updateMission(missionId, dto);
 
-        // ASSERT - Verificar o DTO
-        assertEquals(missaoId, resultado.getId());
-        assertEquals("Missão atualizada", resultado.getName());
-        assertEquals(Rank.A, resultado.getRank());
-        assertEquals(MissionStatus.AVAILABLE, resultado.getStatus());
+        // ASSERT - Verify DTO
+        assertEquals(missionId, result.getId());
+        assertEquals("Missão atualizada", result.getName());
+        assertEquals(Rank.A, result.getRank());
+        assertEquals(MissionStatus.AVAILABLE, result.getStatus());
 
-        // Verificar os dados persistidos
+        // Verify persisted data
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        assertEquals("Missão atualizada", missaoAtualizada.getName());
-        assertEquals(Rank.A, missaoAtualizada.getRank());
+        assertEquals("Missão atualizada", updatedMission.getName());
+        assertEquals(Rank.A, updatedMission.getRank());
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
     }
 
     @Test
-    void naoDeveAtualizarMissaoInexistente() {
-
+    void shouldNotUpdateNonExistentMission() {
         // ARRANGE
-        Long missaoIdInexistente = missionRepository.findAll().stream()
+        Long nonExistentMissionId = missionRepository.findAll().stream()
                 .map(MissionModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
 
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão inexistente",
                 Rank.B
         );
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
-        ResourceNotFoundException excecao = assertThrows(
+        ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
                 () -> missionService.updateMission(
-                        missaoIdInexistente, dto
+                        nonExistentMissionId, dto
                 )
         );
 
-        assertEquals("Missão não encontrada", excecao.getMessage());
+        assertEquals("Missão não encontrada", exception.getMessage());
 
         entityManager.flush();
         entityManager.clear();
 
-        assertEquals(quantidadeAntes, missionRepository.count());
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertEquals(countBefore, missionRepository.count());
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
     }
 
     @Test
-    void deveIniciarMissaoAoDiminuirRankExigido() {
-
+    void shouldStartMissionWhenRequiredRankDecreases() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão de rank alto",
                 Rank.A,
                 MissionStatus.AVAILABLE
@@ -373,16 +363,16 @@ class MissionServiceTest {
         ninja.setEmail("missao.diminuir.rank@example.com");
         ninja.setAge(25);
         ninja.setRank(Rank.B);
-        ninja.setMission(missao);
+        ninja.setMission(mission);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missao.getStatus()
+                mission.getStatus()
         );
 
         MissionRequestDTO dto = new MissionRequestDTO(
@@ -391,33 +381,32 @@ class MissionServiceTest {
         );
 
         // ACT
-        missionService.updateMission(missaoId, dto);
+        missionService.updateMission(missionId, dto);
 
         // ASSERT
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId).orElseThrow();
+        MissionModel updatedMission = missionRepository
+                .findById(missionId).orElseThrow();
 
-        NinjaModel ninjaAtualizado = ninjaRepository
+        NinjaModel updatedNinja = ninjaRepository
                 .findById(ninjaId).orElseThrow();
 
-        assertEquals(Rank.C, missaoAtualizada.getRank());
+        assertEquals(Rank.C, updatedMission.getRank());
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMission());
-        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
+        assertNotNull(updatedNinja.getMission());
+        assertEquals(missionId, updatedNinja.getMission().getId());
     }
 
     @Test
-    void deveDisponibilizarMissaoAoAumentarRankExigido() {
-
+    void shouldMakeMissionAvailableWhenRequiredRankIncreases() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão de exigência baixa",
                 Rank.C,
                 MissionStatus.IN_PROGRESS
@@ -428,11 +417,11 @@ class MissionServiceTest {
         ninja.setEmail("missao.aumentar.rank@example.com");
         ninja.setAge(25);
         ninja.setRank(Rank.B);
-        ninja.setMission(missao);
+        ninja.setMission(mission);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
@@ -441,34 +430,33 @@ class MissionServiceTest {
         );
 
         // ACT
-        missionService.updateMission(missaoId, dto);
+        missionService.updateMission(missionId, dto);
 
         // ASSERT
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId).orElseThrow();
+        MissionModel updatedMission = missionRepository
+                .findById(missionId).orElseThrow();
 
-        NinjaModel ninjaAtualizado = ninjaRepository
+        NinjaModel updatedNinja = ninjaRepository
                 .findById(ninjaId).orElseThrow();
 
-        assertEquals(Rank.A, missaoAtualizada.getRank());
+        assertEquals(Rank.A, updatedMission.getRank());
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        // O ninja permanece vinculado
-        assertNotNull(ninjaAtualizado.getMission());
-        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
+        // Ninja remains linked
+        assertNotNull(updatedNinja.getMission());
+        assertEquals(missionId, updatedNinja.getMission().getId());
     }
 
     @Test
-    void deveManterMissaoEmAndamentoQuandoNinjaContinuaQualificado() {
-
+    void shouldKeepMissionInProgressWhenNinjaRemainsQualified() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão em andamento",
                 Rank.C,
                 MissionStatus.IN_PROGRESS
@@ -479,11 +467,11 @@ class MissionServiceTest {
         ninja.setEmail("missao.mantem.qualificado@example.com");
         ninja.setAge(25);
         ninja.setRank(Rank.A);
-        ninja.setMission(missao);
+        ninja.setMission(mission);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
@@ -492,49 +480,48 @@ class MissionServiceTest {
         );
 
         // ACT
-        MissionResponseDTO resultado =
-                missionService.updateMission(missaoId, dto);
+        MissionResponseDTO result =
+                missionService.updateMission(missionId, dto);
 
-        // ASSERT - Verificar retorno
+        // ASSERT - Verify returned DTO
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                resultado.getStatus()
+                result.getStatus()
         );
 
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId).orElseThrow();
+        MissionModel updatedMission = missionRepository
+                .findById(missionId).orElseThrow();
 
-        NinjaModel ninjaAtualizado = ninjaRepository
+        NinjaModel updatedNinja = ninjaRepository
                 .findById(ninjaId).orElseThrow();
 
         assertEquals("Missão atualizada com ninja qualificado",
-                missaoAtualizada.getName());
+                updatedMission.getName());
 
-        assertEquals(Rank.B, missaoAtualizada.getRank());
+        assertEquals(Rank.B, updatedMission.getRank());
 
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMission());
-        assertEquals(missaoId, ninjaAtualizado.getMission().getId());
+        assertNotNull(updatedNinja.getMission());
+        assertEquals(missionId, updatedNinja.getMission().getId());
     }
 
     @Test
-    void deveAtualizarMissaoInativaSemAlterarStatus() {
-
+    void shouldUpdateInactiveMissionWithoutChangingStatus() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão inativa original",
                 Rank.D,
                 MissionStatus.INACTIVE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão inativa atualizada",
@@ -542,37 +529,36 @@ class MissionServiceTest {
         );
 
         // ACT
-        MissionResponseDTO resultado =
-                missionService.updateMission(missaoId, dto);
+        MissionResponseDTO result =
+                missionService.updateMission(missionId, dto);
 
         // ASSERT
         assertEquals(
                 MissionStatus.INACTIVE,
-                resultado.getStatus()
+                result.getStatus()
         );
 
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId).orElseThrow();
+        MissionModel updatedMission = missionRepository
+                .findById(missionId).orElseThrow();
 
-        assertEquals("Missão inativa atualizada", missaoAtualizada.getName());
-        assertEquals(Rank.A, missaoAtualizada.getRank());
-        assertEquals(MissionStatus.INACTIVE, missaoAtualizada.getStatus());
+        assertEquals("Missão inativa atualizada", updatedMission.getName());
+        assertEquals(Rank.A, updatedMission.getRank());
+        assertEquals(MissionStatus.INACTIVE, updatedMission.getStatus());
     }
 
     @Test
-    void deveAtualizarMissaoConcluidaSemAlterarStatus() {
-
+    void shouldUpdateCompletedMissionWithoutChangingStatus() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão concluída original",
                 Rank.B,
                 MissionStatus.COMPLETED
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         MissionRequestDTO dto = new MissionRequestDTO(
                 "Missão concluída atualizada",
@@ -580,68 +566,66 @@ class MissionServiceTest {
         );
 
         // ACT
-        MissionResponseDTO resultado =
-                missionService.updateMission(missaoId, dto);
+        MissionResponseDTO result =
+                missionService.updateMission(missionId, dto);
 
         // ASSERT
         assertEquals(
                 MissionStatus.COMPLETED,
-                resultado.getStatus()
+                result.getStatus()
         );
 
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId).orElseThrow();
+        MissionModel updatedMission = missionRepository
+                .findById(missionId).orElseThrow();
 
-        assertEquals("Missão concluída atualizada", missaoAtualizada.getName());
-        assertEquals(Rank.S, missaoAtualizada.getRank());
+        assertEquals("Missão concluída atualizada", updatedMission.getName());
+        assertEquals(Rank.S, updatedMission.getRank());
         assertEquals(
                 MissionStatus.COMPLETED,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
     }
 
     @Test
-    void deveExcluirMissaoSemNinjasVinculados() {
-
+    void shouldDeleteMissionWithoutAssignedNinjas() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão para exclusão",
                 Rank.B,
                 MissionStatus.AVAILABLE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
-        assertTrue(missionRepository.existsById(missaoId));
-        assertFalse(ninjaRepository.existsByMission_Id(missaoId));
+        assertTrue(missionRepository.existsById(missionId));
+        assertFalse(ninjaRepository.existsByMission_Id(missionId));
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT
         assertDoesNotThrow(
-                () -> missionService.deleteMission(missaoId)
+                () -> missionService.deleteMission(missionId)
         );
 
         // ASSERT
         entityManager.flush();
         entityManager.clear();
 
-        assertFalse(missionRepository.existsById(missaoId));
+        assertFalse(missionRepository.existsById(missionId));
 
         assertEquals(
-                quantidadeAntes - 1,
+                countBefore - 1,
                 missionRepository.count()
         );
     }
 
     @Test
-    void naoDeveExcluirMissaoComNinjasVinculados() {
-
+    void shouldNotDeleteMissionWithAssignedNinjas() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão com ninja vinculado",
                 Rank.B,
                 MissionStatus.AVAILABLE
@@ -652,128 +636,126 @@ class MissionServiceTest {
         ninja.setEmail("ninja.exclusao.bloqueada@example.com");
         ninja.setAge(25);
         ninja.setRank(Rank.D);
-        ninja.setMission(missao);
+        ninja.setMission(mission);
 
         ninja = ninjaRepository.saveAndFlush(ninja);
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
         Long ninjaId = ninja.getId();
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
-        BusinessRuleException excecao = assertThrows(
+        BusinessRuleException exception = assertThrows(
                 BusinessRuleException.class,
-                () -> missionService.deleteMission(missaoId)
+                () -> missionService.deleteMission(missionId)
         );
 
         assertEquals(
                 "Não é possível excluir uma missão que possui ninjas vinculados",
-                excecao.getMessage()
+                exception.getMessage()
         );
 
-        // ASSERT - Consultar novamente o banco
+        // ASSERT - Query database again
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
-        NinjaModel ninjaAtualizado = ninjaRepository
+        NinjaModel updatedNinja = ninjaRepository
                 .findById(ninjaId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        assertNotNull(ninjaAtualizado.getMission());
+        assertNotNull(updatedNinja.getMission());
 
         assertEquals(
-                missaoId,
-                ninjaAtualizado.getMission().getId()
+                missionId,
+                updatedNinja.getMission().getId()
         );
 
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 missionRepository.count()
         );
     }
 
     @Test
-    void naoDeveExcluirMissaoInexistente() {
-
+    void shouldNotDeleteNonExistentMission() {
         // ARRANGE
-        Long missaoIdInexistente = missionRepository.findAll().stream()
+        Long nonExistentMissionId = missionRepository.findAll().stream()
                 .map(MissionModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
 
-        long quantidadeAntes = missionRepository.count();
+        long countBefore = missionRepository.count();
 
         // ACT + ASSERT
-        ResourceNotFoundException excecao = assertThrows(
+        ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
-                () -> missionService.deleteMission(missaoIdInexistente)
+                () -> missionService.deleteMission(nonExistentMissionId)
         );
 
         assertEquals(
                 "Missão não encontrada",
-                excecao.getMessage()
+                exception.getMessage()
         );
 
         entityManager.flush();
         entityManager.clear();
 
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
-        assertEquals(quantidadeAntes, missionRepository.count());
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
+        assertEquals(countBefore, missionRepository.count());
     }
 
     @Test
-    void deveAtivarMissaoInativa() {
-
+    void shouldActivateInactiveMission() {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão para ativação",
                 Rank.A,
                 MissionStatus.INACTIVE
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         // ACT
-        MissionResponseDTO resultado =
-                missionService.activateMission(missaoId);
+        MissionResponseDTO result =
+                missionService.activateMission(missionId);
 
-        // ASSERT - Verificar retorno
-        assertEquals(missaoId, resultado.getId());
-        assertEquals("Missão para ativação", resultado.getName());
-        assertEquals(Rank.A, resultado.getRank());
+        // ASSERT - Verify returned DTO
+        assertEquals(missionId, result.getId());
+        assertEquals("Missão para ativação", result.getName());
+        assertEquals(Rank.A, result.getRank());
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                resultado.getStatus()
+                result.getStatus()
         );
 
-        // Confirmar persistência
+        // Confirm persistence
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                missaoAtualizada.getStatus()
+                updatedMission.getStatus()
         );
 
-        assertEquals("Missão para ativação", missaoAtualizada.getName());
-        assertEquals(Rank.A, missaoAtualizada.getRank());
+        assertEquals("Missão para ativação", updatedMission.getName());
+        assertEquals(Rank.A, updatedMission.getRank());
     }
 
     @ParameterizedTest
@@ -781,73 +763,62 @@ class MissionServiceTest {
             value = MissionStatus.class,
             names = {"AVAILABLE", "IN_PROGRESS", "COMPLETED"}
     )
-    void naoDeveAtivarMissaoQueNaoEstaInativa(MissionStatus statusInicial) {
-
+    void shouldNotActivateMissionThatIsNotInactive(MissionStatus initialStatus) {
         // ARRANGE
-        MissionModel missao = criarMissao(
+        MissionModel mission = createMission(
                 "Missão com ativação proibida",
                 Rank.B,
-                statusInicial
+                initialStatus
         );
 
-        Long missaoId = missao.getId();
+        Long missionId = mission.getId();
 
         // ACT + ASSERT
-        BusinessRuleException excecao = assertThrows(
+        BusinessRuleException exception = assertThrows(
                 BusinessRuleException.class,
-                () -> missionService.activateMission(missaoId)
+                () -> missionService.activateMission(missionId)
         );
 
         assertEquals(
                 "Só é possível ativar uma missão inativa",
-                excecao.getMessage()
+                exception.getMessage()
         );
 
-        // ASSERT - Verificar que o status foi preservado
+        // ASSERT - Verify status was preserved
         entityManager.flush();
         entityManager.clear();
 
-        MissionModel missaoAtualizada = missionRepository
-                .findById(missaoId)
+        MissionModel updatedMission = missionRepository
+                .findById(missionId)
                 .orElseThrow();
 
         assertEquals(
-                statusInicial,
-                missaoAtualizada.getStatus()
+                initialStatus,
+                updatedMission.getStatus()
         );
     }
 
     @Test
-    void naoDeveAtivarMissaoInexistente() {
-
+    void shouldNotActivateNonExistentMission() {
         // ARRANGE
-        Long missaoIdInexistente = missionRepository.findAll().stream()
+        Long nonExistentMissionId = missionRepository.findAll().stream()
                 .map(MissionModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
 
         // ACT + ASSERT
-        ResourceNotFoundException excecao = assertThrows(
+        ResourceNotFoundException exception = assertThrows(
                 ResourceNotFoundException.class,
-                () -> missionService.activateMission(missaoIdInexistente)
+                () -> missionService.activateMission(nonExistentMissionId)
         );
 
         assertEquals(
                 "Missão não encontrada",
-                excecao.getMessage()
+                exception.getMessage()
         );
 
-        assertFalse(missionRepository.existsById(missaoIdInexistente));
+        assertFalse(missionRepository.existsById(nonExistentMissionId));
     }
-
-
-
-
-
-
-
-
-
 }

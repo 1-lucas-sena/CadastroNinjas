@@ -1,4 +1,3 @@
-
 package lucassena.ninjamanagement.missionhistory;
 
 import lucassena.ninjamanagement.util.Rank;
@@ -10,7 +9,9 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MissionHistoryMapperTest {
 
@@ -22,7 +23,6 @@ class MissionHistoryMapperTest {
 
     @BeforeEach
     void setUp() {
-
         mapper = new MissionHistoryMapper();
 
         completedAt = OffsetDateTime.of(
@@ -41,7 +41,6 @@ class MissionHistoryMapperTest {
 
     @Test
     void shouldMapMissionHistoryWithParticipants() {
-
         // ARRANGE
         MissionHistoryNinjaModel naruto =
                 createParticipant(20L, "Naruto", Rank.A);
@@ -80,7 +79,6 @@ class MissionHistoryMapperTest {
 
     @Test
     void shouldMapMissionHistoryWithoutParticipants() {
-
         // ARRANGE
         history.setParticipants(new ArrayList<>());
 
@@ -95,7 +93,6 @@ class MissionHistoryMapperTest {
 
     @Test
     void shouldPreserveOriginalHistoricalData() {
-
         // ARRANGE
         MissionHistoryNinjaModel naruto =
                 createParticipant(20L, "Naruto", Rank.A);
@@ -107,7 +104,7 @@ class MissionHistoryMapperTest {
         // ACT
         MissionHistoryResponseDTO response = mapper.map(history);
 
-        // Altera os objetos originais após o mapeamento
+        // Mutate original objects after mapping
         history.setMissionName("Nome alterado");
         history.setMissionRank(Rank.S);
 
@@ -132,7 +129,6 @@ class MissionHistoryMapperTest {
             Long ninjaId,
             String name,
             Rank rank) {
-
         MissionHistoryNinjaModel participant =
                 new MissionHistoryNinjaModel();
 

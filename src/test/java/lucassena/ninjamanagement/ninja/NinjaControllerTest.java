@@ -1,21 +1,27 @@
 package lucassena.ninjamanagement.ninja;
 
 import jakarta.persistence.EntityManager;
-import tools.jackson.databind.json.JsonMapper;
 import lucassena.ninjamanagement.util.Rank;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -35,19 +41,17 @@ class NinjaControllerTest {
     @Autowired
     private EntityManager entityManager;
 
-
     @Test
-    void deveListarNinjasComStatus200() throws Exception {
-
+    void shouldListNinjasWithStatus200() throws Exception {
         // ARRANGE
-        NinjaModel ninja1 = criarNinja(
+        NinjaModel ninja1 = createNinja(
                 "Naruto",
                 "naruto.controller@example.com",
                 17,
                 Rank.A
         );
 
-        NinjaModel ninja2 = criarNinja(
+        NinjaModel ninja2 = createNinja(
                 "Sasuke",
                 "sasuke.controller@example.com",
                 18,
@@ -68,11 +72,8 @@ class NinjaControllerTest {
                 .andExpect(jsonPath("$.page.totalPages").value(1));
     }
 
-
-
     @Test
-    void deveRetornarListaVaziaQuandoNaoExistiremNinjas() throws Exception {
-
+    void shouldReturnEmptyListWhenNoNinjasExist() throws Exception {
         // ARRANGE
         assertEquals(0, ninjaRepository.count());
 
@@ -88,33 +89,31 @@ class NinjaControllerTest {
                 .andExpect(jsonPath("$.page.totalPages").value(0));
     }
 
-
     @Test
-    void devePaginarNinjasComOrdenacaoPorNome() throws Exception {
-
+    void shouldPaginateNinjasSortedByName() throws Exception {
         // ARRANGE
-        criarNinja(
+        createNinja(
                 "Sasuke",
                 "sasuke.paginacao@example.com",
                 18,
                 Rank.S
         );
 
-        criarNinja(
+        createNinja(
                 "Naruto",
                 "naruto.paginacao@example.com",
                 17,
                 Rank.A
         );
 
-        NinjaModel ninja3 = criarNinja(
+        NinjaModel ninja3 = createNinja(
                 "Kakashi",
                 "kakashi.paginacao@example.com",
                 30,
                 Rank.A
         );
 
-        // ACT + ASSERT - Primeira página
+        // ACT + ASSERT - First page
         mockMvc.perform(get("/ninjas")
                         .param("page", "0")
                         .param("size", "2")
@@ -129,7 +128,7 @@ class NinjaControllerTest {
                 .andExpect(jsonPath("$.page.totalElements").value(3))
                 .andExpect(jsonPath("$.page.totalPages").value(2));
 
-        // ACT + ASSERT - Segunda página
+        // ACT + ASSERT - Second page
         mockMvc.perform(get("/ninjas")
                         .param("page", "1")
                         .param("size", "2")
@@ -143,27 +142,23 @@ class NinjaControllerTest {
                 .andExpect(jsonPath("$.page.totalPages").value(2));
     }
 
-
     @Test
-    void naoDeveBuscarNinjaPorIdInexistente() throws Exception {
-
+    void shouldNotFindNinjaByNonExistentId() throws Exception {
         // ARRANGE
-        Long ninjaIdInexistente = ninjaRepository.findAll().stream()
+        Long nonExistentNinjaId = ninjaRepository.findAll().stream()
                 .map(NinjaModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(ninjaRepository.existsById(ninjaIdInexistente));
+        assertFalse(ninjaRepository.existsById(nonExistentNinjaId));
 
         // ACT + ASSERT
-        mockMvc.perform(get("/ninjas/{id}", ninjaIdInexistente))
+        mockMvc.perform(get("/ninjas/{id}", nonExistentNinjaId))
                 .andExpect(status().isNotFound());
     }
 
-
     @Test
-    void deveCriarNinjaComStatus201() throws Exception {
-
+    void shouldCreateNinjaWithStatus201() throws Exception {
         // ARRANGE
         NinjaRequestDTO dto = new NinjaRequestDTO(
                 "Naruto Uzumaki",
@@ -172,10 +167,10 @@ class NinjaControllerTest {
                 Rank.A
         );
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
-        String resposta = mockMvc.perform(
+        String response = mockMvc.perform(
                         post("/ninjas")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
@@ -192,13 +187,13 @@ class NinjaControllerTest {
                 .getResponse()
                 .getContentAsString();
 
-        // ASSERT - Confirmar persistência
+        // ASSERT - Confirm persistence
         entityManager.flush();
         entityManager.clear();
 
-        assertEquals(quantidadeAntes + 1, ninjaRepository.count());
+        assertEquals(countBefore + 1, ninjaRepository.count());
 
-        NinjaModel ninjaSalvo = ninjaRepository
+        NinjaModel savedNinja = ninjaRepository
                 .findAll()
                 .stream()
                 .filter(ninja ->
@@ -206,18 +201,17 @@ class NinjaControllerTest {
                 .findFirst()
                 .orElseThrow();
 
-        assertEquals("Naruto Uzumaki", ninjaSalvo.getName());
-        assertEquals(17, ninjaSalvo.getAge());
-        assertEquals(Rank.A, ninjaSalvo.getRank());
+        assertEquals("Naruto Uzumaki", savedNinja.getName());
+        assertEquals(17, savedNinja.getAge());
+        assertEquals(Rank.A, savedNinja.getRank());
     }
 
     @Test
-    void naoDeveCriarNinjaSemCamposObrigatorios() throws Exception {
-
+    void shouldNotCreateNinjaWithoutRequiredFields() throws Exception {
         // ARRANGE
         String json = "{}";
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -227,13 +221,12 @@ class NinjaControllerTest {
                 )
                 .andExpect(status().isBadRequest());
 
-        // Confirmar que nenhum ninja foi criado
-        assertEquals(quantidadeAntes, ninjaRepository.count());
+        // Confirm no ninja was created
+        assertEquals(countBefore, ninjaRepository.count());
     }
 
     @Test
-    void naoDeveCriarNinjaComNomeInvalido() throws Exception {
-
+    void shouldNotCreateNinjaWithInvalidName() throws Exception {
         // ARRANGE
         NinjaRequestDTO dto = new NinjaRequestDTO(
                 "Na",
@@ -242,7 +235,7 @@ class NinjaControllerTest {
                 Rank.A
         );
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -253,12 +246,11 @@ class NinjaControllerTest {
                 .andExpect(status().isBadRequest());
 
         // ASSERT
-        assertEquals(quantidadeAntes, ninjaRepository.count());
+        assertEquals(countBefore, ninjaRepository.count());
     }
 
     @Test
-    void naoDeveCriarNinjaComEmailInvalido() throws Exception {
-
+    void shouldNotCreateNinjaWithInvalidEmail() throws Exception {
         // ARRANGE
         NinjaRequestDTO dto = new NinjaRequestDTO(
                 "Sakura Haruno",
@@ -267,7 +259,7 @@ class NinjaControllerTest {
                 Rank.B
         );
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -278,14 +270,13 @@ class NinjaControllerTest {
                 .andExpect(status().isBadRequest());
 
         // ASSERT
-        assertEquals(quantidadeAntes, ninjaRepository.count());
+        assertEquals(countBefore, ninjaRepository.count());
     }
 
     @Test
-    void naoDeveCriarNinjaComEmailDuplicado() throws Exception {
-
+    void shouldNotCreateNinjaWithDuplicateEmail() throws Exception {
         // ARRANGE
-        NinjaModel ninjaExistente = criarNinja(
+        NinjaModel existingNinja = createNinja(
                 "Sasuke Uchiha",
                 "sasuke.duplicado@example.com",
                 18,
@@ -299,7 +290,7 @@ class NinjaControllerTest {
                 Rank.B
         );
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -309,26 +300,24 @@ class NinjaControllerTest {
                 )
                 .andExpect(status().isConflict());
 
-        // ASSERT - Confirmar que não houve duplicação
-        assertEquals(quantidadeAntes, ninjaRepository.count());
+        // ASSERT - Confirm no duplicate was created
+        assertEquals(countBefore, ninjaRepository.count());
 
-        NinjaModel ninjaSalvo = ninjaRepository
-                .findById(ninjaExistente.getId())
+        NinjaModel savedNinja = ninjaRepository
+                .findById(existingNinja.getId())
                 .orElseThrow();
 
-        assertEquals("Sasuke Uchiha", ninjaSalvo.getName());
+        assertEquals("Sasuke Uchiha", savedNinja.getName());
         assertEquals(
                 "sasuke.duplicado@example.com",
-                ninjaSalvo.getEmail()
+                savedNinja.getEmail()
         );
     }
 
-
     @Test
-    void deveAtualizarNinjaComStatus200() throws Exception {
-
+    void shouldUpdateNinjaWithStatus200() throws Exception {
         // ARRANGE
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Naruto Uzumaki",
                 "naruto.original@example.com",
                 17,
@@ -359,33 +348,32 @@ class NinjaControllerTest {
                 .andExpect(jsonPath("$.rank").value("S"))
                 .andExpect(jsonPath("$.missionId").isEmpty());
 
-        // ASSERT - Confirmar persistência
+        // ASSERT - Confirm persistence
         entityManager.flush();
         entityManager.clear();
 
-        NinjaModel ninjaAtualizado = ninjaRepository
+        NinjaModel updatedNinja = ninjaRepository
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals("Naruto Hokage", ninjaAtualizado.getName());
+        assertEquals("Naruto Hokage", updatedNinja.getName());
         assertEquals(
                 "naruto.atualizado@example.com",
-                ninjaAtualizado.getEmail()
+                updatedNinja.getEmail()
         );
-        assertEquals(30, ninjaAtualizado.getAge());
-        assertEquals(Rank.S, ninjaAtualizado.getRank());
+        assertEquals(30, updatedNinja.getAge());
+        assertEquals(Rank.S, updatedNinja.getRank());
     }
 
     @Test
-    void naoDeveAtualizarNinjaInexistente() throws Exception {
-
+    void shouldNotUpdateNonExistentNinja() throws Exception {
         // ARRANGE
-        Long ninjaIdInexistente = ninjaRepository.findAll().stream()
+        Long nonExistentNinjaId = ninjaRepository.findAll().stream()
                 .map(NinjaModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(ninjaRepository.existsById(ninjaIdInexistente));
+        assertFalse(ninjaRepository.existsById(nonExistentNinjaId));
 
         NinjaRequestDTO dto = new NinjaRequestDTO(
                 "Ninja Inexistente",
@@ -394,29 +382,28 @@ class NinjaControllerTest {
                 Rank.A
         );
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/ninjas/{id}", ninjaIdInexistente)
+                        put("/ninjas/{id}", nonExistentNinjaId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
                 .andExpect(status().isNotFound());
 
-        // ASSERT - Confirmar que nada foi criado
+        // ASSERT - Confirm nothing was created
         entityManager.flush();
         entityManager.clear();
 
-        assertEquals(quantidadeAntes, ninjaRepository.count());
-        assertFalse(ninjaRepository.existsById(ninjaIdInexistente));
+        assertEquals(countBefore, ninjaRepository.count());
+        assertFalse(ninjaRepository.existsById(nonExistentNinjaId));
     }
 
     @Test
-    void naoDeveAtualizarNinjaComDadosInvalidos() throws Exception {
-
+    void shouldNotUpdateNinjaWithInvalidData() throws Exception {
         // ARRANGE
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Sakura Haruno",
                 "sakura.original@example.com",
                 18,
@@ -440,43 +427,42 @@ class NinjaControllerTest {
                 )
                 .andExpect(status().isBadRequest());
 
-        // ASSERT - Confirmar que os dados não mudaram
+        // ASSERT - Confirm data did not change
         entityManager.flush();
         entityManager.clear();
 
-        NinjaModel ninjaSalvo = ninjaRepository
+        NinjaModel savedNinja = ninjaRepository
                 .findById(ninjaId)
                 .orElseThrow();
 
-        assertEquals("Sakura Haruno", ninjaSalvo.getName());
+        assertEquals("Sakura Haruno", savedNinja.getName());
         assertEquals(
                 "sakura.original@example.com",
-                ninjaSalvo.getEmail()
+                savedNinja.getEmail()
         );
-        assertEquals(18, ninjaSalvo.getAge());
-        assertEquals(Rank.B, ninjaSalvo.getRank());
+        assertEquals(18, savedNinja.getAge());
+        assertEquals(Rank.B, savedNinja.getRank());
     }
 
     @Test
-    void naoDeveAtualizarNinjaComEmailDeOutroNinja() throws Exception {
-
+    void shouldNotUpdateNinjaWithAnotherNinjaEmail() throws Exception {
         // ARRANGE
-        NinjaModel ninjaExistente = criarNinja(
+        NinjaModel existingNinja = createNinja(
                 "Sasuke Uchiha",
                 "sasuke.conflito@example.com",
                 20,
                 Rank.A
         );
 
-        NinjaModel ninjaParaAtualizar = criarNinja(
+        NinjaModel ninjaToUpdate = createNinja(
                 "Naruto Uzumaki",
                 "naruto.sem.conflito@example.com",
                 19,
                 Rank.B
         );
 
-        Long ninjaExistenteId = ninjaExistente.getId();
-        Long ninjaParaAtualizarId = ninjaParaAtualizar.getId();
+        Long existingNinjaId = existingNinja.getId();
+        Long ninjaToUpdateId = ninjaToUpdate.getId();
 
         NinjaRequestDTO dto = new NinjaRequestDTO(
                 "Naruto Atualizado",
@@ -485,55 +471,53 @@ class NinjaControllerTest {
                 Rank.S
         );
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
-                        put("/ninjas/{id}", ninjaParaAtualizarId)
+                        put("/ninjas/{id}", ninjaToUpdateId)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(dto))
                 )
                 .andExpect(status().isConflict());
 
-        // ASSERT - Confirmar que nenhum registro foi alterado
+        // ASSERT - Confirm no record was changed
         entityManager.flush();
         entityManager.clear();
 
-        NinjaModel ninjaOriginal = ninjaRepository
-                .findById(ninjaExistenteId)
+        NinjaModel originalNinja = ninjaRepository
+                .findById(existingNinjaId)
                 .orElseThrow();
 
-        NinjaModel ninjaNaoAtualizado = ninjaRepository
-                .findById(ninjaParaAtualizarId)
+        NinjaModel untouchedNinja = ninjaRepository
+                .findById(ninjaToUpdateId)
                 .orElseThrow();
 
         assertEquals(
                 "sasuke.conflito@example.com",
-                ninjaOriginal.getEmail()
+                originalNinja.getEmail()
         );
 
         assertEquals(
                 "Naruto Uzumaki",
-                ninjaNaoAtualizado.getName()
+                untouchedNinja.getName()
         );
 
         assertEquals(
                 "naruto.sem.conflito@example.com",
-                ninjaNaoAtualizado.getEmail()
+                untouchedNinja.getEmail()
         );
 
-        assertEquals(19, ninjaNaoAtualizado.getAge());
-        assertEquals(Rank.B, ninjaNaoAtualizado.getRank());
+        assertEquals(19, untouchedNinja.getAge());
+        assertEquals(Rank.B, untouchedNinja.getRank());
 
-        assertEquals(quantidadeAntes, ninjaRepository.count());
+        assertEquals(countBefore, ninjaRepository.count());
     }
 
-
     @Test
-    void deveExcluirNinjaComStatus204() throws Exception {
-
-        // ARRANGE - Criar um ninja
-        NinjaModel ninja = criarNinja(
+    void shouldDeleteNinjaWithStatus204() throws Exception {
+        // ARRANGE - Create a ninja
+        NinjaModel ninja = createNinja(
                 "Neji Hyuga",
                 "neji.exclusao@example.com",
                 18,
@@ -542,69 +526,65 @@ class NinjaControllerTest {
 
         Long ninjaId = ninja.getId();
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         assertTrue(ninjaRepository.existsById(ninjaId));
 
-        // ACT + ASSERT - Executar a exclusão
+        // ACT + ASSERT - Execute deletion
         mockMvc.perform(
                         delete("/ninjas/{id}", ninjaId)
                 )
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
-        // ASSERT - Confirmar exclusão no banco
+        // ASSERT - Confirm deletion in database
         entityManager.flush();
         entityManager.clear();
 
         assertFalse(ninjaRepository.existsById(ninjaId));
 
         assertEquals(
-                quantidadeAntes - 1,
+                countBefore - 1,
                 ninjaRepository.count()
         );
     }
 
     @Test
-    void naoDeveExcluirNinjaInexistente() throws Exception {
-
-        // ARRANGE - Encontrar um ID inexistente
-        Long ninjaIdInexistente = ninjaRepository.findAll()
-                .stream()
+    void shouldNotDeleteNonExistentNinja() throws Exception {
+        // ARRANGE - Find a non-existent ID
+        Long nonExistentNinjaId = ninjaRepository.findAll().stream()
                 .map(NinjaModel::getId)
                 .max(Long::compareTo)
                 .orElse(0L) + 1L;
 
-        assertFalse(ninjaRepository.existsById(ninjaIdInexistente));
+        assertFalse(ninjaRepository.existsById(nonExistentNinjaId));
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
-                        delete("/ninjas/{id}", ninjaIdInexistente)
+                        delete("/ninjas/{id}", nonExistentNinjaId)
                 )
                 .andExpect(status().isNotFound());
 
-        // ASSERT - Verificar que nenhum ninja foi excluído
+        // ASSERT - Verify no ninja was deleted
         entityManager.flush();
         entityManager.clear();
 
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 ninjaRepository.count()
         );
 
         assertFalse(
-                ninjaRepository.existsById(ninjaIdInexistente)
+                ninjaRepository.existsById(nonExistentNinjaId)
         );
     }
 
-
     @Test
-    void deveRetornarContratoJsonCorretoAoConsultarNinja() throws Exception {
-
+    void shouldReturnExpectedJsonContractWhenQueryingNinja() throws Exception {
         // ARRANGE
-        NinjaModel ninja = criarNinja(
+        NinjaModel ninja = createNinja(
                 "Minato Namikaze",
                 "minato.contrato@example.com",
                 24,
@@ -619,76 +599,49 @@ class NinjaControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(
                         MediaType.APPLICATION_JSON
                 ))
-
-                // Identificação
+                // Identification
                 .andExpect(jsonPath("$.id").value(ninjaId))
                 .andExpect(jsonPath("$.id").isNumber())
-
-                // Nome
+                // Name
                 .andExpect(jsonPath("$.name").value("Minato Namikaze"))
                 .andExpect(jsonPath("$.name").isString())
-
-                // E-mail
+                // Email
                 .andExpect(jsonPath("$.email")
                         .value("minato.contrato@example.com"))
                 .andExpect(jsonPath("$.email").isString())
-
-                // Idade
+                // Age
                 .andExpect(jsonPath("$.age").value(24))
                 .andExpect(jsonPath("$.age").isNumber())
-
                 // Rank
                 .andExpect(jsonPath("$.rank").value("S"))
                 .andExpect(jsonPath("$.rank").isString())
-
-                // Missão não vinculada
+                // Unassigned mission
                 .andExpect(jsonPath("$.missionId").value(
                         org.hamcrest.Matchers.nullValue()
                 ));
     }
 
     @Test
-    void naoDeveConsultarNinjaComIdEmFormatoInvalido() throws Exception {
-
+    void shouldNotQueryNinjaWithInvalidIdFormat() throws Exception {
         // ARRANGE
-        String idInvalido = "abc";
+        String invalidId = "abc";
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
-        mockMvc.perform(get("/ninjas/{id}", idInvalido))
+        mockMvc.perform(get("/ninjas/{id}", invalidId))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().string(""));
 
-        // ASSERT - Confirmar que nenhum registro foi modificado
+        // ASSERT - Confirm no record was modified
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 ninjaRepository.count()
         );
     }
 
-
-    // METODO AUXILIAR
-    private NinjaModel criarNinja(
-            String nome,
-            String email,
-            int idade,
-            Rank rank) {
-
-        NinjaModel ninja = new NinjaModel();
-
-        ninja.setName(nome);
-        ninja.setEmail(email);
-        ninja.setAge(idade);
-        ninja.setRank(rank);
-
-        return ninjaRepository.saveAndFlush(ninja);
-    }
-
-
     @Test
-    void deveRetornar400QuandoOrdenacaoDeNinjasForInvalida() throws Exception {
-
+    void shouldReturn400WhenNinjaSortIsInvalid() throws Exception {
         // ACT + ASSERT
         mockMvc.perform(get("/ninjas")
                         .param("sort", "campoInexistente,asc"))
@@ -699,10 +652,8 @@ class NinjaControllerTest {
                         .value("Campo de ordenação inválido: campoInexistente"));
     }
 
-
     @Test
-    void deveLimitarPaginacaoDeNinjasA50Registros() throws Exception {
-
+    void shouldCapNinjaPaginationAt50Records() throws Exception {
         // ACT + ASSERT
         mockMvc.perform(get("/ninjas")
                         .param("page", "0")
@@ -712,7 +663,19 @@ class NinjaControllerTest {
                 .andExpect(jsonPath("$.page.size").value(50));
     }
 
+    // HELPER METHOD
+    private NinjaModel createNinja(
+            String name,
+            String email,
+            int age,
+            Rank rank) {
+        NinjaModel ninja = new NinjaModel();
 
+        ninja.setName(name);
+        ninja.setEmail(email);
+        ninja.setAge(age);
+        ninja.setRank(rank);
+
+        return ninjaRepository.saveAndFlush(ninja);
+    }
 }
-
-

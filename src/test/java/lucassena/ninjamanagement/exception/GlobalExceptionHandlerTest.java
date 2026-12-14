@@ -3,16 +3,7 @@ package lucassena.ninjamanagement.exception;
 import lucassena.ninjamanagement.ninja.NinjaModel;
 import lucassena.ninjamanagement.ninja.NinjaRepository;
 import lucassena.ninjamanagement.util.Rank;
-import org.springframework.validation.BindingResult;
-import org.springframework.validation.FieldError;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.hibernate.exception.ConstraintViolationException;
-import java.sql.SQLException;
-
-import java.util.List;
-
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -24,10 +15,23 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.BindingResult;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import java.sql.SQLException;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -41,36 +45,34 @@ class GlobalExceptionHandlerTest {
     @Autowired
     private NinjaRepository ninjaRepository;
 
-    // MÉTODO AUXILIAR
-    private NinjaModel criarNinja(
-            String nome,
+    // HELPER METHOD
+    private NinjaModel createNinja(
+            String name,
             String email,
-            int idade,
+            int age,
             Rank rank) {
 
         NinjaModel ninja = new NinjaModel();
-        ninja.setName(nome);
+        ninja.setName(name);
         ninja.setEmail(email);
-        ninja.setAge(idade);
+        ninja.setAge(age);
         ninja.setRank(rank);
 
         return ninjaRepository.saveAndFlush(ninja);
     }
 
-
     @Test
-    void deveRetornar404QuandoRecursoNaoExiste() throws Exception {
-
+    void shouldReturn404WhenResourceDoesNotExist() throws Exception {
         // ARRANGE
-        Long ninjaIdInexistente = 999999999L;
+        Long nonExistentNinjaId = 999999999L;
 
         assertFalse(
-                ninjaRepository.existsById(ninjaIdInexistente)
+                ninjaRepository.existsById(nonExistentNinjaId)
         );
 
         // ACT + ASSERT
         mockMvc.perform(
-                        get("/ninjas/{id}", ninjaIdInexistente)
+                        get("/ninjas/{id}", nonExistentNinjaId)
                 )
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(
@@ -84,10 +86,9 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void deveRetornar409QuandoRegraDeNegocioEViolada() throws Exception {
-
+    void shouldReturn409WhenBusinessRuleIsViolated() throws Exception {
         // ARRANGE
-        criarNinja(
+        createNinja(
                 "Naruto Uzumaki",
                 "naruto.handler@example.com",
                 25,
@@ -103,7 +104,7 @@ class GlobalExceptionHandlerTest {
             }
             """;
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -121,16 +122,15 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message")
                         .value("Email já cadastrado"));
 
-        // ASSERT - Confirmar que não houve novo cadastro
+        // ASSERT - Confirm that no new record was created
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 ninjaRepository.count()
         );
     }
 
     @Test
-    void deveRetornar400ComDetalhesDosCamposInvalidos() throws Exception {
-
+    void shouldReturn400WithInvalidFieldDetails() throws Exception {
         // ARRANGE
         String json = """
             {
@@ -141,7 +141,7 @@ class GlobalExceptionHandlerTest {
             }
             """;
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -159,58 +159,56 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message")
                         .value("Erro de validação"))
 
-                // Campos inválidos
+                // Invalid fields
                 .andExpect(jsonPath("$.errors.name").exists())
                 .andExpect(jsonPath("$.errors.email")
                         .value("Email deve ser válido"))
                 .andExpect(jsonPath("$.errors.age").exists())
                 .andExpect(jsonPath("$.errors.rank").exists());
 
-        // ASSERT - Nenhum ninja deve ser criado
+        // ASSERT - No ninja should be created
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 ninjaRepository.count()
         );
     }
 
     @Test
-    void deveRetornar409QuandoOcorreViolacaoDeIntegridade() {
-
+    void shouldReturn409WhenIntegrityViolationOccurs() {
         // ARRANGE
         GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-        DataIntegrityViolationException excecao =
+        DataIntegrityViolationException exception =
                 new DataIntegrityViolationException(
-                        "Violação de constraint no banco de dados"
+                        "Database constraint violation"
                 );
 
         // ACT
-        ResponseEntity<ErrorResponse> resposta =
-                handler.handleDataIntegrityViolation(excecao);
+        ResponseEntity<ErrorResponse> response =
+                handler.handleDataIntegrityViolation(exception);
 
         // ASSERT
-        assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
 
-        ErrorResponse erro = resposta.getBody();
+        ErrorResponse error = response.getBody();
 
-        assertNotNull(erro);
+        assertNotNull(error);
 
-        assertEquals(409, erro.getStatus());
-        assertEquals("Conflict", erro.getError());
+        assertEquals(409, error.getStatus());
+        assertEquals("Conflict", error.getError());
 
         assertEquals(
                 "Operação não permitida devido a uma restrição de integridade dos dados",
-                erro.getMessage()
+                error.getMessage()
         );
 
-        assertNotNull(erro.getTimestamp());
+        assertNotNull(error.getTimestamp());
     }
 
     @Test
-    void deveRetornar400QuandoJsonEstaMalformado() throws Exception {
-
+    void shouldReturn400WhenJsonIsMalformed() throws Exception {
         // ARRANGE
-        String jsonInvalido = """
+        String invalidJson = """
             {
                 "nome": "Naruto Uzumaki",
                 "email": "naruto@example.com",
@@ -218,13 +216,13 @@ class GlobalExceptionHandlerTest {
                 "rank": "A"
             """;
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
                         post("/ninjas")
                                 .contentType(MediaType.APPLICATION_JSON)
-                                .content(jsonInvalido)
+                                .content(invalidJson)
                 )
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(
@@ -238,14 +236,13 @@ class GlobalExceptionHandlerTest {
 
         // ASSERT
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 ninjaRepository.count()
         );
     }
 
     @Test
-    void deveRetornar400ComValoresPermitidosQuandoRankEInvalido() throws Exception {
-
+    void shouldReturn400WithAllowedValuesWhenRankIsInvalid() throws Exception {
         // ARRANGE
         String json = """
             {
@@ -256,7 +253,7 @@ class GlobalExceptionHandlerTest {
             }
             """;
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -280,18 +277,16 @@ class GlobalExceptionHandlerTest {
                                 "Valores permitidos:"
                         )));
 
-        // ASSERT - Nenhum ninja deve ser criado
+        // ASSERT - No ninja should be created
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 ninjaRepository.count()
         );
     }
 
-
     @Test
-    void deveRetornar400QuandoTipoDeCampoNaoEnumEInvalido()
+    void shouldReturn400WhenNonEnumFieldTypeIsInvalid()
             throws Exception {
-
         // ARRANGE
         String json = """
             {
@@ -302,7 +297,7 @@ class GlobalExceptionHandlerTest {
             }
             """;
 
-        long quantidadeAntes = ninjaRepository.count();
+        long countBefore = ninjaRepository.count();
 
         // ACT + ASSERT
         mockMvc.perform(
@@ -320,27 +315,25 @@ class GlobalExceptionHandlerTest {
                 .andExpect(jsonPath("$.message")
                         .value("JSON inválido ou malformado."));
 
-        // ASSERT - Nenhum ninja deve ser criado
+        // ASSERT - No ninja should be created
         assertEquals(
-                quantidadeAntes,
+                countBefore,
                 ninjaRepository.count()
         );
     }
 
-
     @Test
-    void deveAgruparMensagensDeValidacaoDoMesmoCampo() {
-
+    void shouldGroupValidationMessagesForTheSameField() {
         // ARRANGE
         GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-        FieldError erro1 = new FieldError(
+        FieldError firstError = new FieldError(
                 "ninjaDTO",
                 "nome",
                 "Nome não pode estar em branco"
         );
 
-        FieldError erro2 = new FieldError(
+        FieldError secondError = new FieldError(
                 "ninjaDTO",
                 "nome",
                 "Nome deve ter entre 3 e 100 caracteres"
@@ -349,7 +342,7 @@ class GlobalExceptionHandlerTest {
         BindingResult bindingResult = mock(BindingResult.class);
 
         when(bindingResult.getFieldErrors())
-                .thenReturn(List.of(erro1, erro2));
+                .thenReturn(List.of(firstError, secondError));
 
         MethodArgumentNotValidException exception =
                 mock(MethodArgumentNotValidException.class);
@@ -358,35 +351,33 @@ class GlobalExceptionHandlerTest {
                 .thenReturn(bindingResult);
 
         // ACT
-        ResponseEntity<ValidationErrorResponse> resposta =
+        ResponseEntity<ValidationErrorResponse> response =
                 handler.handleValidationError(exception);
 
         // ASSERT
-        assertEquals(HttpStatus.BAD_REQUEST, resposta.getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
 
-        ValidationErrorResponse erro = resposta.getBody();
+        ValidationErrorResponse error = response.getBody();
 
-        assertNotNull(erro);
-        assertEquals(400, erro.getStatus());
-        assertEquals("Erro de validação", erro.getMessage());
+        assertNotNull(error);
+        assertEquals(400, error.getStatus());
+        assertEquals("Erro de validação", error.getMessage());
 
         assertEquals(
                 "Nome não pode estar em branco; " +
                         "Nome deve ter entre 3 e 100 caracteres",
-                erro.getErrors().get("nome")
+                error.getErrors().get("nome")
         );
 
-        assertEquals(1, erro.getErrors().size());
+        assertEquals(1, error.getErrors().size());
     }
 
-
     @Test
-    void deveUtilizarMensagemPadraoQuandoValidacaoNaoPossuirMensagem() {
-
+    void shouldUseDefaultMessageWhenValidationHasNoMessage() {
         // ARRANGE
         GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-        FieldError erroSemMensagem = new FieldError(
+        FieldError errorWithoutMessage = new FieldError(
                 "ninjaDTO",
                 "nome",
                 (String) null
@@ -395,7 +386,7 @@ class GlobalExceptionHandlerTest {
         BindingResult bindingResult = mock(BindingResult.class);
 
         when(bindingResult.getFieldErrors())
-                .thenReturn(List.of(erroSemMensagem));
+                .thenReturn(List.of(errorWithoutMessage));
 
         MethodArgumentNotValidException exception =
                 mock(MethodArgumentNotValidException.class);
@@ -404,107 +395,101 @@ class GlobalExceptionHandlerTest {
                 .thenReturn(bindingResult);
 
         // ACT
-        ResponseEntity<ValidationErrorResponse> resposta =
+        ResponseEntity<ValidationErrorResponse> response =
                 handler.handleValidationError(exception);
 
         // ASSERT
-        assertEquals(HttpStatus.BAD_REQUEST, resposta.getStatusCode());
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
 
-        ValidationErrorResponse erro = resposta.getBody();
+        ValidationErrorResponse error = response.getBody();
 
-        assertNotNull(erro);
-        assertEquals(400, erro.getStatus());
+        assertNotNull(error);
+        assertEquals(400, error.getStatus());
 
         assertEquals(
                 "Valor inválido",
-                erro.getErrors().get("nome")
+                error.getErrors().get("nome")
         );
     }
 
-
     @Test
-    void deveRetornar409ComMensagemEspecificaParaEmailDuplicado() {
-
+    void shouldReturn409WithSpecificMessageForDuplicateEmail() {
         // ARRANGE
         GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-        SQLException erroSql = new SQLException(
-                "Violação de unicidade",
+        SQLException sqlError = new SQLException(
+                "Unique constraint violation",
                 "23505"
         );
 
-        ConstraintViolationException violacao =
+        ConstraintViolationException violation =
                 new ConstraintViolationException(
-                        "Violação de restrição de e-mail",
-                        erroSql,
+                        "Email constraint violation",
+                        sqlError,
                         "uk_ninja_email"
                 );
 
         DataIntegrityViolationException exception =
                 new DataIntegrityViolationException(
-                        "Erro de integridade",
-                        violacao
+                        "Integrity error",
+                        violation
                 );
 
         // ACT
-        ResponseEntity<ErrorResponse> resposta =
+        ResponseEntity<ErrorResponse> response =
                 handler.handleDataIntegrityViolation(exception);
 
         // ASSERT
-        assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
 
-        ErrorResponse erro = resposta.getBody();
+        ErrorResponse error = response.getBody();
 
-        assertNotNull(erro);
-        assertEquals(409, erro.getStatus());
-        assertEquals("Conflict", erro.getError());
-        assertEquals("Email já cadastrado", erro.getMessage());
-        assertNotNull(erro.getTimestamp());
+        assertNotNull(error);
+        assertEquals(409, error.getStatus());
+        assertEquals("Conflict", error.getError());
+        assertEquals("Email já cadastrado", error.getMessage());
+        assertNotNull(error.getTimestamp());
     }
 
-
     @Test
-    void deveRetornarMensagemGenericaParaOutraRestricao() {
-
+    void shouldReturnGenericMessageForOtherConstraint() {
         // ARRANGE
         GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
-        SQLException erroSql = new SQLException(
-                "Violação de chave estrangeira",
+        SQLException sqlError = new SQLException(
+                "Foreign key constraint violation",
                 "23503"
         );
 
-        ConstraintViolationException violacao =
+        ConstraintViolationException violation =
                 new ConstraintViolationException(
-                        "Violação de integridade",
-                        erroSql,
+                        "Integrity violation",
+                        sqlError,
                         "fk_cadastro_missao"
                 );
 
         DataIntegrityViolationException exception =
                 new DataIntegrityViolationException(
-                        "Erro de integridade",
-                        violacao
+                        "Integrity error",
+                        violation
                 );
 
         // ACT
-        ResponseEntity<ErrorResponse> resposta =
+        ResponseEntity<ErrorResponse> response =
                 handler.handleDataIntegrityViolation(exception);
 
         // ASSERT
-        assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
 
-        ErrorResponse erro = resposta.getBody();
+        ErrorResponse error = response.getBody();
 
-        assertNotNull(erro);
-        assertEquals(409, erro.getStatus());
-        assertEquals("Conflict", erro.getError());
+        assertNotNull(error);
+        assertEquals(409, error.getStatus());
+        assertEquals("Conflict", error.getError());
 
         assertEquals(
                 "Operação não permitida devido a uma restrição de integridade dos dados",
-                erro.getMessage()
+                error.getMessage()
         );
     }
-
-
 }
