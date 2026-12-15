@@ -1,14 +1,13 @@
-
 package lucassena.ninjamanagement.ninja;
 
-import lucassena.ninjamanagement.exception.ResourceNotFoundException;
 import lucassena.ninjamanagement.exception.BusinessRuleException;
-import lucassena.ninjamanagement.missionstatus.MissionStatusService;
+import lucassena.ninjamanagement.exception.ResourceNotFoundException;
 import lucassena.ninjamanagement.mission.MissionModel;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import lucassena.ninjamanagement.missionstatus.MissionStatusService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
@@ -33,18 +32,14 @@ public class NinjaService {
     // CONSULTAS
     // =========================
 
-
     @Transactional(readOnly = true)
     public Page<NinjaResponseDTO> listNinjas(Pageable pageable) {
-
         return ninjaRepository.findAll(pageable)
                 .map(ninjaMapper::map);
     }
 
-
     @Transactional(readOnly = true)
     public NinjaResponseDTO getNinjaById(Long ninjaId) {
-
         NinjaModel ninja = findById(ninjaId);
 
         return ninjaMapper.map(ninja);
@@ -55,8 +50,7 @@ public class NinjaService {
     // =========================
 
     public NinjaResponseDTO createNinja(NinjaRequestDTO ninjaDTO) {
-
-        String normalizedEmail = normalizeEmail(ninjaDTO.getEmail());
+        String normalizedEmail = normalizeEmail(ninjaDTO.email());
 
         if (ninjaRepository.existsByEmail(normalizedEmail)) {
             throw new BusinessRuleException("Email já cadastrado");
@@ -81,7 +75,7 @@ public class NinjaService {
 
         NinjaModel ninja = findById(id);
 
-        String normalizedEmail = normalizeEmail(ninjaDTO.getEmail());
+        String normalizedEmail = normalizeEmail(ninjaDTO.email());
 
         if (ninjaRepository.existsByEmailAndIdNot(normalizedEmail, id)) {
             throw new BusinessRuleException("Email já cadastrado");
@@ -89,10 +83,10 @@ public class NinjaService {
 
         MissionModel mission = ninja.getMission();
 
-        ninja.setName(ninjaDTO.getName());
+        ninja.setName(ninjaDTO.name());
         ninja.setEmail(normalizedEmail);
-        ninja.setAge(ninjaDTO.getAge());
-        ninja.setRank(ninjaDTO.getRank());
+        ninja.setAge(ninjaDTO.age());
+        ninja.setRank(ninjaDTO.rank());
 
         NinjaModel savedNinja = ninjaRepository.save(ninja);
 
@@ -109,7 +103,6 @@ public class NinjaService {
     // =========================
 
     private NinjaModel findById(Long id) {
-
         return ninjaRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(

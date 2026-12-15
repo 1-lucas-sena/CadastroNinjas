@@ -1,14 +1,13 @@
-
 package lucassena.ninjamanagement.mission;
 
-import lucassena.ninjamanagement.exception.ResourceNotFoundException;
 import lucassena.ninjamanagement.exception.BusinessRuleException;
+import lucassena.ninjamanagement.exception.ResourceNotFoundException;
 import lucassena.ninjamanagement.missionstatus.MissionStatusService;
 import lucassena.ninjamanagement.ninja.NinjaRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MissionService {
@@ -34,18 +33,14 @@ public class MissionService {
     // CONSULTAS
     // =========================
 
-
     @Transactional(readOnly = true)
     public Page<MissionResponseDTO> listMissions(Pageable pageable) {
-
         return missionRepository.findAll(pageable)
                 .map(missionMapper::map);
     }
 
-
     @Transactional(readOnly = true)
     public MissionResponseDTO getMissionById(Long id) {
-
         MissionModel mission = findById(id);
 
         return missionMapper.map(mission);
@@ -57,7 +52,6 @@ public class MissionService {
 
     public MissionResponseDTO createMission(
             MissionRequestDTO missionDTO) {
-
         MissionModel mission = missionMapper.map(missionDTO);
 
         mission.setStatus(MissionStatus.AVAILABLE);
@@ -72,11 +66,10 @@ public class MissionService {
     public MissionResponseDTO updateMission(
             Long id,
             MissionRequestDTO missionDTO) {
-
         MissionModel mission = findById(id);
 
-        mission.setName(missionDTO.getName());
-        mission.setRank(missionDTO.getRank());
+        mission.setName(missionDTO.name());
+        mission.setRank(missionDTO.rank());
 
         MissionModel savedMission =
                 missionRepository.save(mission);
@@ -88,7 +81,6 @@ public class MissionService {
 
     @Transactional
     public void deleteMission(Long id) {
-
         MissionModel mission = findById(id);
 
         if (ninjaRepository.existsByMission_Id(id)) {
@@ -105,7 +97,6 @@ public class MissionService {
 
     @Transactional
     public MissionResponseDTO activateMission(Long id) {
-
         MissionModel mission = findById(id);
 
         if (mission.getStatus() != MissionStatus.INACTIVE) {
@@ -126,7 +117,6 @@ public class MissionService {
     // =========================
 
     private MissionModel findById(Long id) {
-
         return missionRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
