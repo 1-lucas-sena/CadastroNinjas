@@ -1730,8 +1730,8 @@ class NinjaMissionServiceTest {
         );
 
         // ASSERT - Verify response
-        assertEquals(ninjaId, result.getId());
-        assertEquals(targetMissionId, result.getMissionId());
+        assertEquals(ninjaId, result.id());
+        assertEquals(targetMissionId, result.missionId());
 
         // Confirm persistence
         entityManager.flush();

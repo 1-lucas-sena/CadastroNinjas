@@ -1,24 +1,17 @@
-
 package lucassena.ninjamanagement.mission;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import lucassena.ninjamanagement.util.Rank;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class MissionRequestDTO {
+public record MissionRequestDTO(
+        @NotBlank(message = "Nome é obrigatório")
+        @Size(min = 3, max = 100,
+                message = "Nome deve ter entre 3 e 100 caracteres")
+        String name,
 
-    @NotBlank(message = "Nome é obrigatório")
-    @Size(min = 3, max = 100,
-            message = "Nome deve ter entre 3 e 100 caracteres")
-    private String name;
-
-    @NotNull(message = "Rank é obrigatório")
-    private Rank rank;
+        @NotNull(message = "Rank é obrigatório")
+        Rank rank
+) {
 }

@@ -1,4 +1,3 @@
-
 package lucassena.ninjamanagement.ninja;
 
 import org.springframework.stereotype.Component;
@@ -7,33 +6,28 @@ import org.springframework.stereotype.Component;
 public class NinjaMapper {
 
     public NinjaModel map(NinjaRequestDTO ninjaDTO) {
-
         NinjaModel ninjaModel = new NinjaModel();
 
-        ninjaModel.setName(ninjaDTO.getName());
-        ninjaModel.setEmail(ninjaDTO.getEmail());
-        ninjaModel.setAge(ninjaDTO.getAge());
-        ninjaModel.setRank(ninjaDTO.getRank());
+        ninjaModel.setName(ninjaDTO.name());
+        ninjaModel.setEmail(ninjaDTO.email());
+        ninjaModel.setAge(ninjaDTO.age());
+        ninjaModel.setRank(ninjaDTO.rank());
 
         return ninjaModel;
     }
 
     public NinjaResponseDTO map(NinjaModel ninjaModel) {
+        Long missionId = ninjaModel.getMission() != null
+                ? ninjaModel.getMission().getId()
+                : null;
 
-        NinjaResponseDTO ninjaDTO = new NinjaResponseDTO();
-
-        ninjaDTO.setId(ninjaModel.getId());
-        ninjaDTO.setName(ninjaModel.getName());
-        ninjaDTO.setEmail(ninjaModel.getEmail());
-        ninjaDTO.setAge(ninjaModel.getAge());
-        ninjaDTO.setRank(ninjaModel.getRank());
-
-        ninjaDTO.setMissionId(
-                ninjaModel.getMission() != null
-                        ? ninjaModel.getMission().getId()
-                        : null
+        return new NinjaResponseDTO(
+                ninjaModel.getId(),
+                ninjaModel.getName(),
+                ninjaModel.getEmail(),
+                ninjaModel.getAge(),
+                ninjaModel.getRank(),
+                missionId
         );
-
-        return ninjaDTO;
     }
 }

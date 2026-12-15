@@ -76,16 +76,16 @@ class NinjaServiceTest {
 
         assertTrue(result.getContent().stream()
                 .anyMatch(ninja ->
-                        ninja.getId().equals(ninja1.getId())
-                                && ninja.getName().equals("Naruto")
-                                && ninja.getRank() == Rank.A
+                        ninja.id().equals(ninja1.getId())
+                                && ninja.name().equals("Naruto")
+                                && ninja.rank() == Rank.A
                 ));
 
         assertTrue(result.getContent().stream()
                 .anyMatch(ninja ->
-                        ninja.getId().equals(ninja2.getId())
-                                && ninja.getName().equals("Sasuke")
-                                && ninja.getRank() == Rank.S
+                        ninja.id().equals(ninja2.getId())
+                                && ninja.name().equals("Sasuke")
+                                && ninja.rank() == Rank.S
                 ));
     }
 
@@ -129,12 +129,12 @@ class NinjaServiceTest {
         // ASSERT
         assertNotNull(result);
 
-        assertEquals(ninjaId, result.getId());
-        assertEquals("Kakashi", result.getName());
-        assertEquals("kakashi.busca@example.com", result.getEmail());
-        assertEquals(30, result.getAge());
-        assertEquals(Rank.A, result.getRank());
-        assertNull(result.getMissionId());
+        assertEquals(ninjaId, result.id());
+        assertEquals("Kakashi", result.name());
+        assertEquals("kakashi.busca@example.com", result.email());
+        assertEquals(30, result.age());
+        assertEquals(Rank.A, result.rank());
+        assertNull(result.missionId());
     }
 
     @Test
@@ -179,13 +179,13 @@ class NinjaServiceTest {
 
         // ASSERT - Verify response
         assertNotNull(result);
-        assertNotNull(result.getId());
+        assertNotNull(result.id());
 
-        assertEquals("Naruto", result.getName());
-        assertEquals("naruto.cadastro@example.com", result.getEmail());
-        assertEquals(17, result.getAge());
-        assertEquals(Rank.A, result.getRank());
-        assertNull(result.getMissionId());
+        assertEquals("Naruto", result.name());
+        assertEquals("naruto.cadastro@example.com", result.email());
+        assertEquals(17, result.age());
+        assertEquals(Rank.A, result.rank());
+        assertNull(result.missionId());
 
         // Confirm one record was added
         entityManager.flush();
@@ -195,7 +195,7 @@ class NinjaServiceTest {
 
         // Confirm persisted data
         NinjaModel savedNinja = ninjaRepository
-                .findById(result.getId())
+                .findById(result.id())
                 .orElseThrow();
 
         assertEquals("Naruto", savedNinja.getName());
@@ -220,7 +220,7 @@ class NinjaServiceTest {
         // ASSERT - Verify returned email
         assertEquals(
                 "sasuke.cadastro@example.com",
-                result.getEmail()
+                result.email()
         );
 
         // Verify persisted email
@@ -228,7 +228,7 @@ class NinjaServiceTest {
         entityManager.clear();
 
         NinjaModel savedNinja = ninjaRepository
-                .findById(result.getId())
+                .findById(result.id())
                 .orElseThrow();
 
         assertEquals(
@@ -253,7 +253,7 @@ class NinjaServiceTest {
         // ASSERT - Verify normalized email
         assertEquals(
                 "sakura.cadastro@example.com",
-                result.getEmail()
+                result.email()
         );
 
         // Query database again
@@ -261,7 +261,7 @@ class NinjaServiceTest {
         entityManager.clear();
 
         NinjaModel savedNinja = ninjaRepository
-                .findById(result.getId())
+                .findById(result.id())
                 .orElseThrow();
 
         assertEquals(
@@ -330,7 +330,7 @@ class NinjaServiceTest {
         NinjaResponseDTO firstNinja =
                 ninjaService.createNinja(firstDto);
 
-        Long firstNinjaId = firstNinja.getId();
+        Long firstNinjaId = firstNinja.id();
 
         long countBefore = ninjaRepository.count();
 
@@ -402,11 +402,11 @@ class NinjaServiceTest {
                 ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT - Verify response
-        assertEquals(ninjaId, result.getId());
-        assertEquals("Naruto Uzumaki", result.getName());
-        assertEquals("naruto.novo@example.com", result.getEmail());
-        assertEquals(18, result.getAge());
-        assertEquals(Rank.A, result.getRank());
+        assertEquals(ninjaId, result.id());
+        assertEquals("Naruto Uzumaki", result.name());
+        assertEquals("naruto.novo@example.com", result.email());
+        assertEquals(18, result.age());
+        assertEquals(Rank.A, result.rank());
 
         // Confirm persistence
         entityManager.flush();
@@ -480,9 +480,9 @@ class NinjaServiceTest {
                 ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT
-        assertEquals(ninjaId, result.getId());
-        assertEquals("Sasuke Uchiha", result.getName());
-        assertEquals("sasuke.proprio@example.com", result.getEmail());
+        assertEquals(ninjaId, result.id());
+        assertEquals("Sasuke Uchiha", result.name());
+        assertEquals("sasuke.proprio@example.com", result.email());
 
         entityManager.flush();
         entityManager.clear();
@@ -570,7 +570,7 @@ class NinjaServiceTest {
         // ASSERT
         assertEquals(
                 "sakura.novo@example.com",
-                result.getEmail()
+                result.email()
         );
 
         entityManager.flush();
@@ -808,11 +808,11 @@ class NinjaServiceTest {
                 ninjaService.updateNinja(ninjaId, dto);
 
         // ASSERT - Verify response
-        assertEquals(ninjaId, result.getId());
-        assertEquals("Kakashi Hatake", result.getName());
-        assertEquals("kakashi.novo.missao@example.com", result.getEmail());
-        assertEquals(Rank.A, result.getRank());
-        assertEquals(missionId, result.getMissionId());
+        assertEquals(ninjaId, result.id());
+        assertEquals("Kakashi Hatake", result.name());
+        assertEquals("kakashi.novo.missao@example.com", result.email());
+        assertEquals(Rank.A, result.rank());
+        assertEquals(missionId, result.missionId());
 
         // Verify persisted data
         entityManager.flush();

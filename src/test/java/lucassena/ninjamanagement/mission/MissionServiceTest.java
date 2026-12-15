@@ -89,19 +89,19 @@ class MissionServiceTest {
         // Check first mission data
         assertTrue(result.getContent().stream()
                 .anyMatch(mission ->
-                        mission.getId().equals(mission1.getId())
-                                && mission.getName().equals("Missão de resgate")
-                                && mission.getRank() == Rank.B
-                                && mission.getStatus() == MissionStatus.AVAILABLE
+                        mission.id().equals(mission1.getId())
+                                && mission.name().equals("Missão de resgate")
+                                && mission.rank() == Rank.B
+                                && mission.status() == MissionStatus.AVAILABLE
                 ));
 
         // Check second mission data
         assertTrue(result.getContent().stream()
                 .anyMatch(mission ->
-                        mission.getId().equals(mission2.getId())
-                                && mission.getName().equals("Missão de reconhecimento")
-                                && mission.getRank() == Rank.A
-                                && mission.getStatus() == MissionStatus.INACTIVE
+                        mission.id().equals(mission2.getId())
+                                && mission.name().equals("Missão de reconhecimento")
+                                && mission.rank() == Rank.A
+                                && mission.status() == MissionStatus.INACTIVE
                 ));
     }
 
@@ -145,10 +145,10 @@ class MissionServiceTest {
         // ASSERT
         assertNotNull(result);
 
-        assertEquals(missionId, result.getId());
-        assertEquals("Missão de proteção", result.getName());
-        assertEquals(Rank.A, result.getRank());
-        assertEquals(MissionStatus.AVAILABLE, result.getStatus());
+        assertEquals(missionId, result.id());
+        assertEquals("Missão de proteção", result.name());
+        assertEquals(Rank.A, result.rank());
+        assertEquals(MissionStatus.AVAILABLE, result.status());
     }
 
     @Test
@@ -192,11 +192,11 @@ class MissionServiceTest {
 
         // ASSERT - Verify returned DTO
         assertNotNull(result);
-        assertNotNull(result.getId());
+        assertNotNull(result.id());
 
-        assertEquals("Missão de resgate", result.getName());
-        assertEquals(Rank.B, result.getRank());
-        assertEquals(MissionStatus.AVAILABLE, result.getStatus());
+        assertEquals("Missão de resgate", result.name());
+        assertEquals(Rank.B, result.rank());
+        assertEquals(MissionStatus.AVAILABLE, result.status());
 
         // Verify persistence
         entityManager.flush();
@@ -208,7 +208,7 @@ class MissionServiceTest {
         );
 
         MissionModel savedMission = missionRepository
-                .findById(result.getId())
+                .findById(result.id())
                 .orElseThrow();
 
         assertEquals("Missão de resgate", savedMission.getName());
@@ -239,12 +239,12 @@ class MissionServiceTest {
         // ASSERT - Verify initial status
         assertEquals(
                 MissionStatus.AVAILABLE,
-                resultD.getStatus()
+                resultD.status()
         );
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                resultS.getStatus()
+                resultS.status()
         );
 
         // Confirm persisted data
@@ -252,11 +252,11 @@ class MissionServiceTest {
         entityManager.clear();
 
         MissionModel missionD = missionRepository
-                .findById(resultD.getId())
+                .findById(resultD.id())
                 .orElseThrow();
 
         MissionModel missionS = missionRepository
-                .findById(resultS.getId())
+                .findById(resultS.id())
                 .orElseThrow();
 
         assertEquals(
@@ -294,10 +294,10 @@ class MissionServiceTest {
                 missionService.updateMission(missionId, dto);
 
         // ASSERT - Verify DTO
-        assertEquals(missionId, result.getId());
-        assertEquals("Missão atualizada", result.getName());
-        assertEquals(Rank.A, result.getRank());
-        assertEquals(MissionStatus.AVAILABLE, result.getStatus());
+        assertEquals(missionId, result.id());
+        assertEquals("Missão atualizada", result.name());
+        assertEquals(Rank.A, result.rank());
+        assertEquals(MissionStatus.AVAILABLE, result.status());
 
         // Verify persisted data
         entityManager.flush();
@@ -486,7 +486,7 @@ class MissionServiceTest {
         // ASSERT - Verify returned DTO
         assertEquals(
                 MissionStatus.IN_PROGRESS,
-                result.getStatus()
+                result.status()
         );
 
         entityManager.flush();
@@ -535,7 +535,7 @@ class MissionServiceTest {
         // ASSERT
         assertEquals(
                 MissionStatus.INACTIVE,
-                result.getStatus()
+                result.status()
         );
 
         entityManager.flush();
@@ -572,7 +572,7 @@ class MissionServiceTest {
         // ASSERT
         assertEquals(
                 MissionStatus.COMPLETED,
-                result.getStatus()
+                result.status()
         );
 
         entityManager.flush();
@@ -732,13 +732,13 @@ class MissionServiceTest {
                 missionService.activateMission(missionId);
 
         // ASSERT - Verify returned DTO
-        assertEquals(missionId, result.getId());
-        assertEquals("Missão para ativação", result.getName());
-        assertEquals(Rank.A, result.getRank());
+        assertEquals(missionId, result.id());
+        assertEquals("Missão para ativação", result.name());
+        assertEquals(Rank.A, result.rank());
 
         assertEquals(
                 MissionStatus.AVAILABLE,
-                result.getStatus()
+                result.status()
         );
 
         // Confirm persistence
